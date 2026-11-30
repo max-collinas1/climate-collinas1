@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T22:47:51.071Z",
+  "generated_at": "2026-11-30T23:03:14.814Z",
   "top_n": 20,
   "daily": {
     "tmax_abs_high": [
@@ -578,6 +578,10 @@
     ],
     "trange_low": [
       {
+        "value": 0,
+        "date": "2026-12-01"
+      },
+      {
         "value": 1.1999999999999993,
         "date": "2026-04-14"
       },
@@ -652,10 +656,6 @@
       {
         "value": 2.5999999999999996,
         "date": "2026-02-15"
-      },
-      {
-        "value": 2.6000000000000014,
-        "date": "2023-06-04"
       }
     ],
     "rain_total_high": [
@@ -6984,6 +6984,10 @@
             "date": "2021-12-09"
           },
           {
+            "value": 9,
+            "date": "2026-12-01"
+          },
+          {
             "value": 9.2,
             "date": "2021-12-03"
           },
@@ -7054,10 +7058,6 @@
           {
             "value": 11.6,
             "date": "2023-12-16"
-          },
-          {
-            "value": 11.6,
-            "date": "2025-12-05"
           }
         ],
         "tmin_abs_low": [
@@ -7472,6 +7472,10 @@
         ],
         "trange_low": [
           {
+            "value": 0,
+            "date": "2026-12-01"
+          },
+          {
             "value": 1.3999999999999986,
             "date": "2023-12-22"
           },
@@ -7546,10 +7550,6 @@
           {
             "value": 3.4000000000000004,
             "date": "2021-12-09"
-          },
-          {
-            "value": 3.4000000000000004,
-            "date": "2021-12-27"
           }
         ],
         "rain_total_high": [
@@ -41456,6 +41456,10 @@
             "date": "2026-01-07"
           },
           {
+            "value": 9,
+            "date": "2026-12-01"
+          },
+          {
             "value": 9.3,
             "date": "2026-01-26"
           },
@@ -41526,10 +41530,6 @@
           {
             "value": 11.9,
             "date": "2026-02-20"
-          },
-          {
-            "value": 12.2,
-            "date": "2026-01-06"
           }
         ],
         "tmin_abs_low": [
@@ -41944,6 +41944,10 @@
         ],
         "trange_low": [
           {
+            "value": 0,
+            "date": "2026-12-01"
+          },
+          {
             "value": 1.1999999999999993,
             "date": "2026-04-14"
           },
@@ -42018,10 +42022,6 @@
           {
             "value": 3.4000000000000004,
             "date": "2026-02-14"
-          },
-          {
-            "value": 3.5999999999999996,
-            "date": "2026-01-18"
           }
         ],
         "rain_total_high": [
@@ -182300,6 +182300,86 @@
             }
           ]
         },
+        "12": {
+          "tmax_abs_high": [
+            {
+              "value": 9,
+              "date": "2026-12-01"
+            }
+          ],
+          "tmax_abs_low": [
+            {
+              "value": 9,
+              "date": "2026-12-01"
+            }
+          ],
+          "tmin_abs_low": [
+            {
+              "value": 9,
+              "date": "2026-12-01"
+            }
+          ],
+          "tmin_abs_high": [
+            {
+              "value": 9,
+              "date": "2026-12-01"
+            }
+          ],
+          "tmean_high": [],
+          "tmean_low": [],
+          "trange_high": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "trange_low": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "rain_total_high": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "rainrate_max_high": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "rain_15m_high": [],
+          "rain_30m_high": [],
+          "rain_1h_high": [],
+          "rain_6h_high": [],
+          "rain_12h_high": [],
+          "gust_max_high": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "gust_mean_high": [],
+          "wind_avg_high": [],
+          "wind_max_high": [
+            {
+              "value": 0,
+              "date": "2026-12-01"
+            }
+          ],
+          "press_min_low": [],
+          "press_max_high": [],
+          "press_drop_nextday_high": [],
+          "press_rise_prevday_high": [],
+          "rh_min_low": [],
+          "rh_max_high": [],
+          "rh_mean_high": [],
+          "uv_max_high": [],
+          "solar_max_high": []
+        },
         "01": {
           "tmax_abs_high": [
             {
@@ -208377,9 +208457,43 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "tmax_mean_low": [
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
           {
             "value": 12.72258064516129,
             "year": 2021,
@@ -208502,6 +208616,23 @@
             "rain_override_note": ""
           },
           {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
             "value": 9.035483870967743,
             "year": 2023,
             "month": 12,
@@ -208599,6 +208730,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -208899,9 +209047,43 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "trange_low": [
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
           {
             "value": 4.645161290322582,
             "year": 2025,
@@ -209073,9 +209255,43 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "rain_total_low": [
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
           {
             "value": 26.999999999999996,
             "year": 2023,
@@ -209242,6 +209458,23 @@
               "pressure": 0.9354838709677419,
               "humidity": 0.9354838709677419,
               "radiation": 0.9354838709677419
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -209769,6 +210002,23 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "gust_mean_high": [
@@ -210025,6 +210275,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -210727,6 +210994,24 @@
             },
             "rain_total": 75.00000000000001,
             "rain_total_raw": 75.00000000000001,
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_total": 0,
+            "rain_total_raw": 0,
             "rain_is_override": false,
             "rain_override_source": "",
             "rain_override_label": "",
@@ -265160,9 +265445,43 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "tmax_mean_low": [
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
           {
             "value": 12.36774193548387,
             "year": 2026,
@@ -265402,6 +265721,23 @@
             "rain_override_source": "ARPAS",
             "rain_override_label": "Dato ARPAS",
             "rain_override_note": "Totale mensile corretto da riepilogo ARPAS per incompletezza della stazione"
+          },
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           },
           {
             "value": 11.410000000000004,
@@ -265671,6 +266007,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 9,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -266294,9 +266647,43 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "trange_low": [
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
           {
             "value": 4.948387096774194,
             "year": 2026,
@@ -266672,6 +267059,23 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "rain_total_low": [
@@ -266686,6 +267090,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -267045,6 +267466,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -268184,6 +268622,23 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ],
         "gust_mean_high": [
@@ -268746,6 +269201,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 0,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -270274,6 +270746,24 @@
             "rain_override_source": "",
             "rain_override_label": "",
             "rain_override_note": ""
+          },
+          {
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.03225806451612903,
+              "rain": 0.03225806451612903,
+              "wind": 0,
+              "pressure": 0,
+              "humidity": 0,
+              "radiation": 0
+            },
+            "rain_total": 0,
+            "rain_total_raw": 0,
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
           }
         ]
       }
@@ -270282,11 +270772,11 @@
   "yearly": {
     "tmax_mean_high": [
       {
-        "value": 23.630674846625766,
+        "value": 23.58593272171254,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270440,11 +270930,11 @@
         "rain_override_months": []
       },
       {
-        "value": 23.630674846625766,
+        "value": 23.58593272171254,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270461,8 +270951,8 @@
         "value": 19.063252807848787,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270619,8 +271109,8 @@
         "value": 19.063252807848787,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270634,11 +271124,11 @@
     ],
     "tmin_mean_high": [
       {
-        "value": 14.804601226993869,
+        "value": 14.786850152905203,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270792,11 +271282,11 @@
         "rain_override_months": []
       },
       {
-        "value": 14.804601226993869,
+        "value": 14.786850152905203,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270810,11 +271300,11 @@
     ],
     "trange_mean_high": [
       {
-        "value": 8.826073619631899,
+        "value": 8.799082568807338,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270968,11 +271458,11 @@
         "rain_override_months": []
       },
       {
-        "value": 8.826073619631899,
+        "value": 8.799082568807338,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -270989,8 +271479,8 @@
         "value": 33,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271091,8 +271581,8 @@
         "value": 85,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271235,8 +271725,8 @@
         "value": 0,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271253,8 +271743,8 @@
         "value": 73,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271411,8 +271901,8 @@
         "value": 0,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271485,8 +271975,8 @@
         "value": 429.20000000000005,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271531,8 +272021,8 @@
         "value": 429.20000000000005,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271661,8 +272151,8 @@
         "value": 52,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271707,8 +272197,8 @@
         "value": 52,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271851,8 +272341,8 @@
         "value": 12,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -271939,8 +272429,8 @@
         "value": 3,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272027,8 +272517,8 @@
         "value": 0,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272063,8 +272553,8 @@
         "value": 47.2,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272211,8 +272701,8 @@
         "value": 47.2,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272323,8 +272813,8 @@
         "value": 63.2,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272417,8 +272907,8 @@
         "value": 68,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272547,8 +273037,8 @@
         "value": 68,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272695,8 +273185,8 @@
         "value": 5,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272787,8 +273277,8 @@
         "value": 103.8,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272875,8 +273365,8 @@
         "value": 8.26560756265155,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -272893,8 +273383,8 @@
         "value": 8.26560756265155,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273051,8 +273541,8 @@
         "value": 17.414263548784582,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273069,8 +273559,8 @@
         "value": 17.414263548784582,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273227,8 +273717,8 @@
         "value": 1016.8953961489827,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273245,8 +273735,8 @@
         "value": 1016.8953961489827,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273403,8 +273893,8 @@
         "value": 71.81760296455504,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273421,8 +273911,8 @@
         "value": 71.81760296455504,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273509,8 +273999,8 @@
         "value": 4.837179487179483,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273667,8 +274157,8 @@
         "value": 4.837179487179483,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273685,8 +274175,8 @@
         "value": 820.4967948717949,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -273843,8 +274333,8 @@
         "value": 820.4967948717949,
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
@@ -274125,17 +274615,17 @@
       {
         "year": 2026,
         "coverage_by_param": {
-          "temperature": 0.8931506849315068,
-          "rain": 0.8931506849315068,
+          "temperature": 0.8958904109589041,
+          "rain": 0.8958904109589041,
           "wind": 0.8547945205479452,
           "pressure": 0.8547945205479452,
           "humidity": 0.8547945205479452,
           "radiation": 0.8547945205479452
         },
-        "tmax_mean": 23.630674846625766,
+        "tmax_mean": 23.58593272171254,
         "tmean_mean": 19.063252807848787,
-        "tmin_mean": 14.804601226993869,
-        "trange_mean": 8.826073619631899,
+        "tmin_mean": 14.786850152905203,
+        "trange_mean": 8.799082568807338,
         "tmax_days_gt_35": 33,
         "tmax_days_gt_30": 85,
         "tmax_days_lt_5": 0,
