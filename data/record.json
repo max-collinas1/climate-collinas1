@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T09:47:54.102Z",
+  "generated_at": "2026-12-04T10:03:58.660Z",
   "top_n": 20,
   "daily": {
     "tmax_abs_high": [
@@ -7004,12 +7004,12 @@
             "date": "2021-12-06"
           },
           {
-            "value": 10.7,
-            "date": "2026-12-04"
-          },
-          {
             "value": 10.8,
             "date": "2021-12-05"
+          },
+          {
+            "value": 10.9,
+            "date": "2026-12-04"
           },
           {
             "value": 11,
@@ -41488,7 +41488,7 @@
             "date": "2026-02-15"
           },
           {
-            "value": 10.7,
+            "value": 10.9,
             "date": "2026-12-04"
           },
           {
@@ -182315,13 +182315,13 @@
               "date": "2026-12-03"
             },
             {
-              "value": 10.7,
+              "value": 10.9,
               "date": "2026-12-04"
             }
           ],
           "tmax_abs_low": [
             {
-              "value": 10.7,
+              "value": 10.9,
               "date": "2026-12-04"
             },
             {
@@ -182415,13 +182415,13 @@
               "date": "2026-12-03"
             },
             {
-              "value": 3.999999999999999,
+              "value": 4.2,
               "date": "2026-12-04"
             }
           ],
           "trange_low": [
             {
-              "value": 3.999999999999999,
+              "value": 4.2,
               "date": "2026-12-04"
             },
             {
@@ -208771,7 +208771,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.075,
+            "value": 13.125,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -208858,7 +208858,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.075,
+            "value": 13.125,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -209361,6 +209361,23 @@
             "rain_override_note": ""
           },
           {
+            "value": 5.875000000000001,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.12903225806451613,
+              "rain": 0.12903225806451613,
+              "wind": 0.0967741935483871,
+              "pressure": 0.0967741935483871,
+              "humidity": 0.0967741935483871,
+              "radiation": 0.0967741935483871
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
             "value": 5.861290322580645,
             "year": 2024,
             "month": 12,
@@ -209371,23 +209388,6 @@
               "pressure": 0.9354838709677419,
               "humidity": 0.9354838709677419,
               "radiation": 0.9354838709677419
-            },
-            "rain_is_override": false,
-            "rain_override_source": "",
-            "rain_override_label": "",
-            "rain_override_note": ""
-          },
-          {
-            "value": 5.825000000000001,
-            "year": 2026,
-            "month": 12,
-            "coverage_by_param": {
-              "temperature": 0.12903225806451613,
-              "rain": 0.12903225806451613,
-              "wind": 0.0967741935483871,
-              "pressure": 0.0967741935483871,
-              "humidity": 0.0967741935483871,
-              "radiation": 0.0967741935483871
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -209499,23 +209499,6 @@
             "rain_override_note": ""
           },
           {
-            "value": 5.825000000000001,
-            "year": 2026,
-            "month": 12,
-            "coverage_by_param": {
-              "temperature": 0.12903225806451613,
-              "rain": 0.12903225806451613,
-              "wind": 0.0967741935483871,
-              "pressure": 0.0967741935483871,
-              "humidity": 0.0967741935483871,
-              "radiation": 0.0967741935483871
-            },
-            "rain_is_override": false,
-            "rain_override_source": "",
-            "rain_override_label": "",
-            "rain_override_note": ""
-          },
-          {
             "value": 5.861290322580645,
             "year": 2024,
             "month": 12,
@@ -209526,6 +209509,23 @@
               "pressure": 0.9354838709677419,
               "humidity": 0.9354838709677419,
               "radiation": 0.9354838709677419
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 5.875000000000001,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.12903225806451613,
+              "rain": 0.12903225806451613,
+              "wind": 0.0967741935483871,
+              "pressure": 0.0967741935483871,
+              "humidity": 0.0967741935483871,
+              "radiation": 0.0967741935483871
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -266048,7 +266048,7 @@
             "rain_override_note": "Totale mensile corretto da riepilogo ARPAS per incompletezza della stazione"
           },
           {
-            "value": 13.075,
+            "value": 13.125,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -266101,7 +266101,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.075,
+            "value": 13.125,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -267250,6 +267250,23 @@
             "rain_override_note": ""
           },
           {
+            "value": 5.875000000000001,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.12903225806451613,
+              "rain": 0.12903225806451613,
+              "wind": 0.0967741935483871,
+              "pressure": 0.0967741935483871,
+              "humidity": 0.0967741935483871,
+              "radiation": 0.0967741935483871
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
             "value": 5.833333333333334,
             "year": 2026,
             "month": 11,
@@ -267260,23 +267277,6 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
-            },
-            "rain_is_override": false,
-            "rain_override_source": "",
-            "rain_override_label": "",
-            "rain_override_note": ""
-          },
-          {
-            "value": 5.825000000000001,
-            "year": 2026,
-            "month": 12,
-            "coverage_by_param": {
-              "temperature": 0.12903225806451613,
-              "rain": 0.12903225806451613,
-              "wind": 0.0967741935483871,
-              "pressure": 0.0967741935483871,
-              "humidity": 0.0967741935483871,
-              "radiation": 0.0967741935483871
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -267354,23 +267354,6 @@
             "rain_override_note": "Totale mensile corretto da riepilogo ARPAS per incompletezza della stazione"
           },
           {
-            "value": 5.825000000000001,
-            "year": 2026,
-            "month": 12,
-            "coverage_by_param": {
-              "temperature": 0.12903225806451613,
-              "rain": 0.12903225806451613,
-              "wind": 0.0967741935483871,
-              "pressure": 0.0967741935483871,
-              "humidity": 0.0967741935483871,
-              "radiation": 0.0967741935483871
-            },
-            "rain_is_override": false,
-            "rain_override_source": "",
-            "rain_override_label": "",
-            "rain_override_note": ""
-          },
-          {
             "value": 5.833333333333334,
             "year": 2026,
             "month": 11,
@@ -267381,6 +267364,23 @@
               "pressure": 1,
               "humidity": 1,
               "radiation": 1
+            },
+            "rain_is_override": false,
+            "rain_override_source": "",
+            "rain_override_label": "",
+            "rain_override_note": ""
+          },
+          {
+            "value": 5.875000000000001,
+            "year": 2026,
+            "month": 12,
+            "coverage_by_param": {
+              "temperature": 0.12903225806451613,
+              "rain": 0.12903225806451613,
+              "wind": 0.0967741935483871,
+              "pressure": 0.0967741935483871,
+              "humidity": 0.0967741935483871,
+              "radiation": 0.0967741935483871
             },
             "rain_is_override": false,
             "rain_override_source": "",
@@ -271662,7 +271662,7 @@
   "yearly": {
     "tmax_mean_high": [
       {
-        "value": 23.50272727272727,
+        "value": 23.50333333333333,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9041095890410958,
@@ -271820,7 +271820,7 @@
         "rain_override_months": []
       },
       {
-        "value": 23.50272727272727,
+        "value": 23.50333333333333,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9041095890410958,
@@ -272190,7 +272190,7 @@
     ],
     "trange_mean_high": [
       {
-        "value": 8.789696969696967,
+        "value": 8.790303030303027,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9041095890410958,
@@ -272348,7 +272348,7 @@
         "rain_override_months": []
       },
       {
-        "value": 8.789696969696967,
+        "value": 8.790303030303027,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9041095890410958,
@@ -275512,10 +275512,10 @@
           "humidity": 0.863013698630137,
           "radiation": 0.863013698630137
         },
-        "tmax_mean": 23.50272727272727,
+        "tmax_mean": 23.50333333333333,
         "tmean_mean": 18.977356087985672,
         "tmin_mean": 14.713030303030308,
-        "trange_mean": 8.789696969696967,
+        "trange_mean": 8.790303030303027,
         "tmax_days_gt_35": 33,
         "tmax_days_gt_30": 85,
         "tmax_days_lt_5": 0,
