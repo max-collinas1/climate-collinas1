@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T11:33:32.038Z",
+  "generated_at": "2026-12-22T11:48:59.489Z",
   "top_n": 20,
   "daily": {
     "tmax_abs_high": [
@@ -7028,10 +7028,6 @@
             "date": "2024-12-15"
           },
           {
-            "value": 11.1,
-            "date": "2026-12-22"
-          },
-          {
             "value": 11.2,
             "date": "2024-12-21"
           },
@@ -7058,6 +7054,10 @@
           {
             "value": 11.6,
             "date": "2023-12-06"
+          },
+          {
+            "value": 11.6,
+            "date": "2023-12-16"
           }
         ],
         "tmin_abs_low": [
@@ -41488,10 +41488,6 @@
             "date": "2026-02-15"
           },
           {
-            "value": 11.1,
-            "date": "2026-12-22"
-          },
-          {
             "value": 11.3,
             "date": "2026-03-15"
           },
@@ -41506,6 +41502,10 @@
           {
             "value": 11.6,
             "date": "2026-03-26"
+          },
+          {
+            "value": 11.6,
+            "date": "2026-12-22"
           },
           {
             "value": 11.7,
@@ -182385,12 +182385,12 @@
           ],
           "tmax_abs_low": [
             {
-              "value": 11.1,
-              "date": "2026-12-22"
-            },
-            {
               "value": 11.4,
               "date": "2026-12-21"
+            },
+            {
+              "value": 11.6,
+              "date": "2026-12-22"
             },
             {
               "value": 12.2,
@@ -182859,12 +182859,12 @@
               "date": "2026-12-18"
             },
             {
-              "value": 3.9000000000000004,
-              "date": "2026-12-19"
+              "value": 4.3999999999999995,
+              "date": "2026-12-22"
             },
             {
-              "value": 3.8999999999999995,
-              "date": "2026-12-22"
+              "value": 3.9000000000000004,
+              "date": "2026-12-19"
             },
             {
               "value": 3.4000000000000004,
@@ -182893,12 +182893,12 @@
               "date": "2026-12-14"
             },
             {
-              "value": 3.8999999999999995,
-              "date": "2026-12-22"
-            },
-            {
               "value": 3.9000000000000004,
               "date": "2026-12-19"
+            },
+            {
+              "value": 4.3999999999999995,
+              "date": "2026-12-22"
             },
             {
               "value": 4.899999999999999,
@@ -210619,7 +210619,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.827272727272726,
+            "value": 13.85,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -210706,7 +210706,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.827272727272726,
+            "value": 13.85,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -211243,7 +211243,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 5.490909090909093,
+            "value": 5.5136363636363654,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -211330,7 +211330,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 5.490909090909093,
+            "value": 5.5136363636363654,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -267896,7 +267896,7 @@
             "rain_override_note": "Totale mensile corretto da riepilogo ARPAS per incompletezza della stazione"
           },
           {
-            "value": 13.827272727272726,
+            "value": 13.85,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -267949,7 +267949,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 13.827272727272726,
+            "value": 13.85,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -269132,7 +269132,7 @@
             "rain_override_note": "Totale mensile corretto da riepilogo ARPAS per incompletezza della stazione"
           },
           {
-            "value": 5.490909090909093,
+            "value": 5.5136363636363654,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -269185,7 +269185,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 5.490909090909093,
+            "value": 5.5136363636363654,
             "year": 2026,
             "month": 12,
             "coverage_by_param": {
@@ -273510,7 +273510,7 @@
   "yearly": {
     "tmax_mean_high": [
       {
-        "value": 23.010919540229885,
+        "value": 23.012356321839082,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9534246575342465,
@@ -273668,7 +273668,7 @@
         "rain_override_months": []
       },
       {
-        "value": 23.010919540229885,
+        "value": 23.012356321839082,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9534246575342465,
@@ -274066,7 +274066,7 @@
         "rain_override_months": []
       },
       {
-        "value": 8.61522988505747,
+        "value": 8.616666666666667,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9534246575342465,
@@ -274168,7 +274168,7 @@
         "rain_override_months": []
       },
       {
-        "value": 8.61522988505747,
+        "value": 8.616666666666667,
         "year": 2026,
         "coverage_by_param": {
           "temperature": 0.9534246575342465,
@@ -277360,10 +277360,10 @@
           "humidity": 0.9123287671232877,
           "radiation": 0.9095890410958904
         },
-        "tmax_mean": 23.010919540229885,
+        "tmax_mean": 23.012356321839082,
         "tmean_mean": 18.54743800679489,
         "tmin_mean": 14.39568965517242,
-        "trange_mean": 8.61522988505747,
+        "trange_mean": 8.616666666666667,
         "tmax_days_gt_35": 33,
         "tmax_days_gt_30": 85,
         "tmax_days_lt_5": 0,
