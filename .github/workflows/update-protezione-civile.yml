@@ -1,89 +1,77 @@
 name: Aggiorna allerte Protezione Civile
-
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
-
 permissions:
   contents: write
-
 concurrency:
-  group: protezione-civile-auto-update
+  group: protezione-civile-${{ github.event_name }}
   cancel-in-progress: false
-
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 205
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
-      - name: Riallinea con origin/main
-        shell: bash
-        run: |
-          git fetch origin main
-          git checkout main
-          git reset --hard origin/main
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
-
-      - name: Installa Poppler
-        shell: bash
+      - name: Verifica Poppler
         run: |
-          sudo apt-get update
-          sudo apt-get install -y poppler-utils
-
-      - name: Aggiorna Protezione Civile
-        run: node scripts/update-protezione-civile.mjs
-
-      - name: Controlla modifiche
-        id: changes
-        shell: bash
-        run: |
-          if git diff --quiet -- \
-            public/data/protezione-civile.json \
-            public/data/protezione-civile-oggi.jpg \
-            public/data/protezione-civile-domani.jpg; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+          if ! command -v pdftotext || ! command -v pdftoppm; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
           fi
-
-      - name: Commit
-        if: steps.changes.outputs.changed == 'true'
+      - name: Aggiorna bollettino e mappe
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            public/data/protezione-civile.json \
-            public/data/protezione-civile-oggi.jpg \
-            public/data/protezione-civile-domani.jpg
-          git commit -m "Aggiorna Protezione Civile"
-
-      - name: Push con retry
-        if: steps.changes.outputs.changed == 'true'
-        shell: bash
-        run: |
-          for attempt in 1 2 3 4 5; do
-            echo "Tentativo push $attempt/5"
-            git fetch origin main
-            git rebase origin/main
-
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-
-            sleep 12
+          files=(public/data/protezione-civile-{oggi,domani}.jpg public/data/protezione-civile.json)
+          refresh() {
+            git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main || return 1
+            git checkout --force --detach origin/main || return 1
+            local before
+            before=$(date +%s%3N)
+            timeout 150s node scripts/update-protezione-civile.mjs || return 1
+            node - "$before" <<'JS' || return 1
+          const d=require('./public/data/protezione-civile.json')
+          if(!(Date.parse(d.checkedAt)>=Number(process.argv[2]))) throw Error("Controllo non completato")
+          if(d.sourceState!=="current" || !d.advisory?.level || d.advisory.level==="unknown") console.log("::warning::Verificare il bollettino regionale")
+          JS
+            git add -- "${files[@]}" || return 1
+            if git diff --cached --quiet; then return 0; fi
+            if git diff --cached --quiet -- "${files[0]}" "${files[1]}" && node - <<'JS'
+          const old=JSON.parse(require('node:child_process').execFileSync('git',['show','HEAD:public/data/protezione-civile.json'],{encoding:'utf8'}))
+          const now=require('./public/data/protezione-civile.json')
+          const age=Date.parse(now.checkedAt)-Date.parse(old.checkedAt)
+          delete old.checkedAt
+          delete now.checkedAt
+          process.exit(age>=0 && age<3600000 && require('node:util').isDeepStrictEqual(old,now)?0:1)
+          JS
+            then return 0; fi
+            git commit -m "Aggiorna Protezione Civile" || return 1
+            git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main || return 1
+            test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/main)" || return 1
+            git push origin HEAD:main || return 1
+          }
+          end=$((SECONDS+10800))
+          while true; do
+            next=$((SECONDS+600))
+            ok=0
+            for attempt in 1 2 3; do
+              if refresh; then ok=1; break; fi
+              echo "::warning::Tentativo $attempt fallito"
+              if ((attempt<3)); then sleep 30; fi
+            done
+            if ((ok==0)); then exit 1; fi
+            hour=$(TZ=Europe/Rome date +%H)
+            if [[ "$GITHUB_EVENT_NAME" != schedule ]] || ((10#$hour<9 || 10#$hour>=17 || next>=end)); then break; fi
+            if ((next>SECONDS)); then sleep "$((next-SECONDS))"; fi
           done
-
-          echo "Push non riuscito dopo 5 tentativi"
-          exit 1
