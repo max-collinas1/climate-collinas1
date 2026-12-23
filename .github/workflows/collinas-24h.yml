@@ -1,0 +1,155 @@
+name: Collinas WeatherLink 24h al minuto
+on:
+  push:
+    branches: [test/collinas-24h-1min]
+permissions:
+  contents: read
+concurrency:
+  group: collinas-weatherlink-24h
+  cancel-in-progress: false
+jobs:
+  blocco1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/collinas-24h.mjs 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-1
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
+  blocco2:
+    needs: blocco1
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: collinas-1
+          path: risultati
+      - run: node scripts/collinas-24h.mjs 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-2
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
+  blocco3:
+    needs: blocco2
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: collinas-2
+          path: risultati
+      - run: node scripts/collinas-24h.mjs 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-3
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
+  blocco4:
+    needs: blocco3
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: collinas-3
+          path: risultati
+      - run: node scripts/collinas-24h.mjs 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-4
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
+  blocco5:
+    needs: blocco4
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: collinas-4
+          path: risultati
+      - run: node scripts/collinas-24h.mjs 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-5
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
+  blocco6:
+    needs: blocco5
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: collinas-5
+          path: risultati
+      - run: node scripts/collinas-24h.mjs 6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collinas-6
+          path: risultati/
+          retention-days: 14
+          if-no-files-found: error
