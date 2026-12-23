@@ -1,0 +1,41 @@
+name: Collinas Summary - 60 letture
+on:
+  push:
+    branches: [test/collinas-summary-60]
+    paths:
+      - scripts/prova-summary.mjs
+      - .github/workflows/prova-summary.yml
+permissions:
+  contents: write
+concurrency:
+  group: prova-summary-collinas
+  cancel-in-progress: false
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Campiona WeatherLink per 60 minuti
+        id: campiona
+        run: node scripts/prova-summary.mjs
+      - name: Salva i CSV e il rapporto nel ramo di prova
+        if: ${{ !cancelled() && steps.campiona.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "test/collinas-summary-60"
+          test -d data_raw/summary-test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- data_raw/summary-test
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Prova WeatherLink Collinas al minuto [skip ci]"
+          git fetch origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
