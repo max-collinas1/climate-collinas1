@@ -35,7 +35,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           files=(public/data/protezione-civile-{oggi,domani}.jpg public/data/protezione-civile.json)
           refresh() {
-            git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main || return 1
+            git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main || return 1
             git checkout --force --detach origin/main || return 1
             local before
             before=$(date +%s%3N)
@@ -60,16 +60,21 @@ jobs:
           JS
             then return 0; fi
             git commit -m "Aggiorna Protezione Civile" || return 1
-            git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main || return 1
+            git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main || return 1
             test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/main)" || return 1
-            git push origin HEAD:main || return 1
+            git push origin HEAD:refs/heads/main || return 1
           }
           end=$(( $(date +%s) + 19200 ))
           failures=0
           while true; do
             ok=0
             for attempt in 1 2 3; do
-              if refresh; then ok=1; break; fi
+              echo "Controllo $(TZ=Europe/Rome date '+%d/%m %H:%M:%S') - tentativo $attempt"
+              if refresh; then
+                ok=1
+                echo "Controllo completato su $(git rev-parse --short HEAD)"
+                break
+              fi
               echo "::warning::Tentativo $attempt fallito"
               if ((attempt<3)); then sleep 30; fi
             done
