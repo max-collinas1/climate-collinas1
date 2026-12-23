@@ -1,0 +1,432 @@
+{
+  "attempts": 60,
+  "distinct": 60,
+  "duplicates": 0,
+  "intervals_seconds": {
+    "60": 58,
+    "120": 1
+  },
+  "units": {
+    "Rain_Rate": "mm/h",
+    "60_Min_Rain_Total": "mm",
+    "Rain_Storm": "mm",
+    "Wind_Speed": "km/h",
+    "Wind_Direction": "deg",
+    "1_Min_Avg_Wind_Speed": "km/h",
+    "1_Min_Scalar_Avg_Wind_Direction": "deg",
+    "2_Min_Avg_Wind_Speed": "km/h",
+    "2_Min_High_Wind_Speed": "km/h",
+    "10_Min_Avg_Wind_Speed": "km/h",
+    "10_Min_High_Wind_Speed": "km/h",
+    "Solar_Rad": "W/m^2",
+    "UV_Index": "",
+    "Temp": "°C",
+    "Hum": "%",
+    "Dew_Point": "°C",
+    "Wet_Bulb": "°C",
+    "Heat_Index": "°C",
+    "Wind_Chill": "°C",
+    "THW_Index": "°C",
+    "THSW_Index": "°C",
+    "Barometer": "hPa",
+    "Bar_Trend": "raw",
+    "Absolute_Pressure": "hPa",
+    "High_Wind_Speed_Time": "UTC",
+    "High_UV_Index_Time": "UTC",
+    "Low_Wind_Chill_Time": "UTC",
+    "High_Dew_Point": "°C",
+    "High_Heat_Index": "°C",
+    "Low_Temp": "°C",
+    "Low_Hum_Time": "UTC",
+    "High_Temp": "°C",
+    "High_Hum": "%",
+    "Low_Dew_Point_Time": "UTC",
+    "High_Wind_Direction": "deg",
+    "Low_Hum": "%",
+    "High_Heat_Index_Time": "UTC",
+    "Low_Wet_Bulb_Time": "UTC",
+    "High_UV_Index": "",
+    "High_Hum_Time": "UTC",
+    "High_Solar_Rad": "W/m^2",
+    "Low_Wet_Bulb": "°C",
+    "Low_Temp_Time": "UTC",
+    "Low_Dew_Point": "°C",
+    "High_Temp_Time": "UTC",
+    "High_Wind_Speed": "km/h",
+    "High_Dew_Point_Time": "UTC",
+    "High_Solar_Rad_Time": "UTC",
+    "Low_Wind_Chill": "°C",
+    "High_Bar_Time": "UTC",
+    "Low_Bar_Time": "UTC",
+    "Low_Bar": "hPa",
+    "High_Bar": "hPa",
+    "ET_DAY": "mm",
+    "ET_MONTH": "mm",
+    "ET_YEAR": "mm",
+    "Rain_DAY": "mm",
+    "Rain_MONTH": "mm",
+    "Rain_YEAR": "mm"
+  },
+  "checks": [
+    {
+      "request": "2026-12-23T13:53:59.506Z",
+      "observation": "2026-12-23T13:53:24.000Z",
+      "age_s": 36,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T13:55:00.050Z",
+      "observation": "2026-12-23T13:54:24.000Z",
+      "age_s": 36,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T13:56:00.431Z",
+      "observation": "2026-12-23T13:55:24.000Z",
+      "age_s": 37,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T13:57:00.916Z",
+      "observation": "2026-12-23T13:56:24.000Z",
+      "age_s": 37,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T13:58:01.386Z",
+      "observation": "2026-12-23T13:57:24.000Z",
+      "age_s": 38,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T13:59:01.814Z",
+      "observation": "2026-12-23T13:58:24.000Z",
+      "age_s": 38,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:00:02.154Z",
+      "observation": "2026-12-23T13:59:24.000Z",
+      "age_s": 39,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:01:02.673Z",
+      "observation": "2026-12-23T14:00:24.000Z",
+      "age_s": 39,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:02:03.120Z",
+      "observation": "2026-12-23T14:01:24.000Z",
+      "age_s": 40,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:03:03.573Z",
+      "observation": "2026-12-23T14:02:24.000Z",
+      "age_s": 40,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:04:03.959Z",
+      "observation": "2026-12-23T14:03:24.000Z",
+      "age_s": 40,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:05:04.360Z",
+      "observation": "2026-12-23T14:04:24.000Z",
+      "age_s": 41,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:06:04.770Z",
+      "observation": "2026-12-23T14:05:24.000Z",
+      "age_s": 41,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:07:05.209Z",
+      "observation": "2026-12-23T14:06:24.000Z",
+      "age_s": 41,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:08:05.550Z",
+      "observation": "2026-12-23T14:07:24.000Z",
+      "age_s": 42,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:09:05.932Z",
+      "observation": "2026-12-23T14:08:24.000Z",
+      "age_s": 42,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:10:06.277Z",
+      "observation": "2026-12-23T14:09:24.000Z",
+      "age_s": 43,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:11:06.944Z",
+      "observation": "2026-12-23T14:10:24.000Z",
+      "age_s": 43,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:12:07.298Z",
+      "observation": "2026-12-23T14:11:24.000Z",
+      "age_s": 44,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:13:07.710Z",
+      "observation": "2026-12-23T14:12:24.000Z",
+      "age_s": 44,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:14:08.166Z",
+      "observation": "2026-12-23T14:13:24.000Z",
+      "age_s": 45,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:15:08.628Z",
+      "observation": "2026-12-23T14:14:24.000Z",
+      "age_s": 45,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:16:08.984Z",
+      "observation": "2026-12-23T14:15:24.000Z",
+      "age_s": 45,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:17:09.354Z",
+      "observation": "2026-12-23T14:16:24.000Z",
+      "age_s": 46,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:18:09.815Z",
+      "observation": "2026-12-23T14:17:24.000Z",
+      "age_s": 46,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:19:10.242Z",
+      "observation": "2026-12-23T14:18:24.000Z",
+      "age_s": 47,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:20:10.602Z",
+      "observation": "2026-12-23T14:19:24.000Z",
+      "age_s": 47,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:21:11.100Z",
+      "observation": "2026-12-23T14:20:24.000Z",
+      "age_s": 47,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:22:11.531Z",
+      "observation": "2026-12-23T14:21:24.000Z",
+      "age_s": 48,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:23:11.922Z",
+      "observation": "2026-12-23T14:22:24.000Z",
+      "age_s": 48,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:24:12.284Z",
+      "observation": "2026-12-23T14:23:24.000Z",
+      "age_s": 49,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:25:12.847Z",
+      "observation": "2026-12-23T14:24:24.000Z",
+      "age_s": 50,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:26:13.560Z",
+      "observation": "2026-12-23T14:25:24.000Z",
+      "age_s": 50,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:27:14.056Z",
+      "observation": "2026-12-23T14:26:24.000Z",
+      "age_s": 50,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:28:14.536Z",
+      "observation": "2026-12-23T14:27:24.000Z",
+      "age_s": 51,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:29:14.965Z",
+      "observation": "2026-12-23T14:28:24.000Z",
+      "age_s": 51,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:30:15.328Z",
+      "observation": "2026-12-23T14:29:24.000Z",
+      "age_s": 52,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:31:15.698Z",
+      "observation": "2026-12-23T14:30:24.000Z",
+      "age_s": 52,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:32:16.149Z",
+      "observation": "2026-12-23T14:31:24.000Z",
+      "age_s": 53,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:33:16.652Z",
+      "observation": "2026-12-23T14:32:24.000Z",
+      "age_s": 53,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:34:17.130Z",
+      "observation": "2026-12-23T14:33:24.000Z",
+      "age_s": 53,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:35:17.452Z",
+      "observation": "2026-12-23T14:34:24.000Z",
+      "age_s": 54,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:36:17.805Z",
+      "observation": "2026-12-23T14:35:24.000Z",
+      "age_s": 54,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:37:18.168Z",
+      "observation": "2026-12-23T14:36:24.000Z",
+      "age_s": 55,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:38:18.564Z",
+      "observation": "2026-12-23T14:37:24.000Z",
+      "age_s": 55,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:39:18.910Z",
+      "observation": "2026-12-23T14:38:24.000Z",
+      "age_s": 55,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:40:19.456Z",
+      "observation": "2026-12-23T14:39:24.000Z",
+      "age_s": 56,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:41:19.879Z",
+      "observation": "2026-12-23T14:40:24.000Z",
+      "age_s": 56,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:42:20.379Z",
+      "observation": "2026-12-23T14:41:24.000Z",
+      "age_s": 57,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:43:20.739Z",
+      "observation": "2026-12-23T14:42:24.000Z",
+      "age_s": 57,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:44:21.154Z",
+      "observation": "2026-12-23T14:43:24.000Z",
+      "age_s": 59,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:45:22.986Z",
+      "observation": "2026-12-23T14:44:24.000Z",
+      "age_s": 60,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:46:24.216Z",
+      "observation": "2026-12-23T14:45:24.000Z",
+      "age_s": 61,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:47:25.179Z",
+      "observation": "2026-12-23T14:46:24.000Z",
+      "age_s": 62,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:48:25.775Z",
+      "observation": "2026-12-23T14:47:24.000Z",
+      "age_s": 62,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:49:26.287Z",
+      "observation": "2026-12-23T14:49:24.000Z",
+      "age_s": 3,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:50:26.684Z",
+      "observation": "2026-12-23T14:50:24.000Z",
+      "age_s": 3,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:51:27.039Z",
+      "observation": "2026-12-23T14:51:24.000Z",
+      "age_s": 3,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:52:27.493Z",
+      "observation": "2026-12-23T14:52:24.000Z",
+      "age_s": 4,
+      "status": "ok"
+    },
+    {
+      "request": "2026-12-23T14:53:27.834Z",
+      "observation": "2026-12-23T14:53:24.000Z",
+      "age_s": 4,
+      "status": "ok"
+    }
+  ]
+}
