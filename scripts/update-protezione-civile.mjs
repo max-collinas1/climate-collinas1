@@ -70,6 +70,7 @@ async function fetchResponse(url, accept = HEADERS.accept) {
     },
     redirect: "follow",
     cache: "no-store",
+    signal: AbortSignal.timeout(25000),
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} - ${url}`);
@@ -99,29 +100,33 @@ function findImage(html, marker, baseUrl) {
   }
   return null;
 }
-function findLatestCriticalityDocument(html, baseUrl) {
-  const links = Array.from(
-    html.matchAll(
-      /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-    ),
-  );
-  for (const match of links) {
+function findCriticalityDocuments(html, baseUrl) {
+  const documents = new Map();
+  for (const match of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const title = stripTags(match[2]);
-    if (!/(?:bollettino|avviso)\s+di\s+criticit/i.test(title)) continue;
-    const dateMatch = title.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
-    if (!dateMatch) continue;
     const url = absoluteUrl(baseUrl, decodeHtml(match[1]));
-    if (!url) continue;
-    return {
-      title,
-      url,
-      date: `${dateMatch[3]}-${String(dateMatch[2]).padStart(2, "0")}-${String(
-        dateMatch[1],
-      ).padStart(2, "0")}`,
-      type: /^\s*avviso\s+di\s+criticit/i.test(title) ? "alert" : "bulletin",
-    };
+    if (!url || !/\.pdf(?:$|[?#])/i.test(url)) continue;
+    if (!/(?:bollettino|avviso)\s+(?:di\s+)?criticit|\bBCR[_-]|\bAVV[_-]/i.test(title+' '+url)) continue;
+    const dateMatch = (title+' '+decodeURIComponent(url)).match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+    if (!dateMatch) continue;
+    const date = `${dateMatch[3]}-${dateMatch[2].padStart(2,'0')}-${dateMatch[1].padStart(2,'0')}`;
+    documents.set(url,{title:title||'Bollettino di criticità',url:url.replace(/^http:/i,'https:'),date,type:/avviso/i.test(title)?'alert':'bulletin'});
   }
-  return null;
+  return [...documents.values()].sort((a,b)=>b.date.localeCompare(a.date));
+}
+function validAdvisory(a, now=Date.now()) {
+  return !!a && ['green','yellow','orange','red'].includes(a.level) && Date.parse(a.validFrom)<=now && now<Date.parse(a.validTo)+60000;
+}
+function chooseAdvisory(candidates, previous, now=Date.now()) {
+  const valid=candidates.filter(a=>validAdvisory(a,now));
+  if(valid.length){
+    const newest=valid.map(a=>a.date||'').sort().at(-1);
+    const current=valid.filter(a=>(a.date||'')===newest);
+    current.sort((a,b)=>LEVEL_SCORE[b.level]-LEVEL_SCORE[a.level]);
+    if(validAdvisory(previous,now)&&(previous.date||'')>newest)return previous;
+    return current[0];
+  }
+  return validAdvisory(previous,now)?previous:null;
 }
 function parseDateTimeItalian(day, month, year, hour, minute) {
   const y = Number(year);
@@ -627,6 +632,7 @@ function stablePayloadForComparison(value) {
   const copy = JSON.parse(JSON.stringify(value));
   delete copy.updatedAt;
   delete copy.checkedAt;
+  delete copy.advisoryVerifiedAt;
   return copy;
 }
 function sameMeaningfulPayload(a, b) {
@@ -771,28 +777,33 @@ async function main() {
   }
   const reconciled = reconcileOfficialMaps(sourceToday, sourceTomorrow);
   let bulletinDocument = null;
-  let advisory = null;
-  let bulletinAnalysis = null;
-  try {
-    const bulletinsResponse = await fetchResponse(BULLETINS_URL);
-    const bulletinsHtml = await bulletinsResponse.text();
-    bulletinDocument = findLatestCriticalityDocument(
-      bulletinsHtml,
-      bulletinsResponse.url,
-    );
-    if (bulletinDocument?.url) {
-      bulletinDocument.url=bulletinDocument.url.replace(/^http:\/\/www\.sardegnaambiente\.it\//i,"https://www.sardegnaambiente.it/");
-      try {
-        bulletinAnalysis = await analyzeCriticalityPdf(bulletinDocument);
-        advisory = buildAdvisory(bulletinDocument, bulletinAnalysis);
-      } catch (error) {
-        console.warn("Avviso di criticità non analizzabile:", error.message);
-      }
-    }
-  } catch (error) {
-    console.warn("Pagina dei bollettini non leggibile:", error.message);
+  const candidates = [];
+  const documents = new Map();
+  for (const [html,url] of [[mapsHtml,mapsResponse.url]]) {
+    for(const doc of findCriticalityDocuments(html,url)) documents.set(doc.url,doc);
   }
-  if (!advisory) advisory=buildUnknownAdvisory(bulletinDocument);
+  for(const url of [BULLETINS_URL,OFFICIAL_URL]) {
+    try {
+      const response=await fetchResponse(url);
+      for(const doc of findCriticalityDocuments(await response.text(),response.url)) documents.set(doc.url,doc);
+    } catch(error){console.warn('Fonte bollettini non leggibile:',error.message);}
+  }
+  const old=previous?.advisory;
+  if(old?.url && old?.date && /\.pdf(?:$|[?#])/i.test(old.url)) documents.set(old.url,{title:old.title,url:old.url,date:old.date});
+  const cutoff=addDaysToDateKey(romeDateKey(),-3);
+  for(const doc of [...documents.values()].filter(d=>d.date>=cutoff).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12)){
+    bulletinDocument=bulletinDocument||doc;
+    try {
+      const analysis=await analyzeCriticalityPdf(doc);
+      const result=buildAdvisory(doc,analysis);
+      if(validAdvisory(result)) candidates.push(result);
+      console.log('Documento:',doc.date,doc.url,result.level,result.validFrom,result.validTo);
+    } catch(error){console.warn('Documento non analizzabile:',doc.url,error.message);}
+  }
+  const selected=chooseAdvisory(candidates,old);
+  const advisory=selected && (!bulletinDocument || (selected.date||'')>=bulletinDocument.date || selected.level!=='green') ? selected : buildUnknownAdvisory(bulletinDocument);
+  const advisorySourceState=candidates.includes(advisory)?'verified':validAdvisory(advisory)?'retained-valid':'unverified';
+  console.log('Stato verifica bollettino:',advisorySourceState);
   let todayImageChanged = false;
   let tomorrowImageChanged = false;
   if (reconciled.today?.remoteUrl) {
@@ -836,6 +847,8 @@ async function main() {
       sourceImage: reconciled.tomorrow?.remoteUrl || null,
     },
     advisory,
+    advisorySourceState,
+    advisoryVerifiedAt: advisorySourceState==='verified'?new Date().toISOString():previous?.advisoryVerifiedAt||null,
   };
   const meaningfulChanged =
     todayImageChanged ||
