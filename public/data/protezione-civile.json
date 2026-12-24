@@ -1,8 +1,8 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2026-12-24T09:07:31.886Z",
-  "checkedAt": "2026-12-24T11:07:24.246Z",
+  "updatedAt": "2026-12-24T11:47:50.209Z",
+  "checkedAt": "2026-12-24T11:47:50.209Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
@@ -34,8 +34,8 @@
     "title": "Bollettino di Criticita' regionale del 23/12/2026",
     "url": "https://www.sardegnaambiente.it/documenti/BCR_357_2026_del_24-12-2026.pdf",
     "date": "2026-12-23",
-    "level": "unknown",
-    "label": "Stato non disponibile",
+    "level": "green",
+    "label": "Nessuna criticità",
     "validFrom": "2026-12-23T13:00:00.000Z",
     "validTo": "2026-12-24T22:59:00.000Z",
     "bulletinValidFrom": "2026-12-23T13:00:00.000Z",
@@ -44,8 +44,8 @@
     "alertValidTo": null,
     "riskLevels": {
       "hydrogeological": "green",
-      "hydraulic": "unknown",
-      "thunderstorms": "unknown"
+      "hydraulic": "green",
+      "thunderstorms": "green"
     },
     "risks": [],
     "riskHydrogeological": false,
