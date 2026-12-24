@@ -2,7 +2,8 @@ name: Acquisizione WeatherLink 5 minuti
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '5,10,20,25,35,40,50,55 * * * *'
+    - cron: '0,15,30,45 * * * *'
 permissions:
   contents: write
 concurrency:
@@ -11,26 +12,33 @@ concurrency:
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node scripts/update-weatherlink.mjs
         env:
+          WL_MODE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0,15,30,45 * * * *') && 'both' || 'summary' }}
           WL_API_KEY: ${{ secrets.WL_API_KEY }}
           WL_API_SECRET: ${{ secrets.WL_API_SECRET }}
           WL_STATION_ID: ${{ secrets.WL_STATION_ID }}
-      - shell: bash
+      - if: ${{ !cancelled() }}
+        shell: bash
         run: |
           set -e
+          if [ ! -d data_raw/weatherlink ]; then exit 0; fi
           git add data_raw/weatherlink
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Archivio WeatherLink'
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
