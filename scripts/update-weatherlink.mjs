@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const {WL_API_KEY,WL_API_SECRET,WL_STATION_ID}=process.env;
+if(!WL_API_KEY||!WL_API_SECRET||!/^\d+$/.test(WL_STATION_ID||'')) throw new Error('Configurazione WeatherLink mancante');
+const url=new URL(`https://api.weatherlink.com/v2/current/${WL_STATION_ID}`);
+url.searchParams.set('api-key',WL_API_KEY);
+const response=await fetch(url,{headers:{'X-Api-Secret':WL_API_SECRET,Accept:'application/json'},signal:AbortSignal.timeout(25000)});
+if(!response.ok) throw new Error(`WeatherLink HTTP ${response.status}`);
+const payload=await response.json();
+const sensors=payload.sensors;
+if(!Array.isArray(sensors)||!sensors.some(s=>Array.isArray(s.data)&&s.data.length)) throw new Error('Nessuna osservazione');
+const now=new Date();
+const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+const dir=path.join('data_raw','weatherlink',date.slice(0,4));
+fs.mkdirSync(dir,{recursive:true});
+const file=path.join(dir,`${date}.jsonl`);
+const previous=fs.existsSync(file)?fs.readFileSync(file,'utf8'):'';
+const record={retrieved_at:now.toISOString(),sensors};
+const signature=JSON.stringify(sensors);
+const last=previous.trim().split('\n').at(-1);
+if(last&&JSON.stringify(JSON.parse(last).sensors)===signature){console.log('Osservazione duplicata');}else{fs.appendFileSync(file,JSON.stringify(record)+'\n');console.log('Osservazione archiviata');}

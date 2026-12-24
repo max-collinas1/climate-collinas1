@@ -1,420 +1,91 @@
 import Link from "next/link";
-
+import { useEffect, useState } from "react";
 function fmtDateISO(d) {
-  if (!d) return "—";
-  return String(d).slice(0, 10);
+  return d ? String(d).slice(0, 10) : "—";
 }
-
-export default function SiteHeader({
-  title = "Meteo Collinas",
-  kicker = "ARCHIVIO METEO",
-  subtitle = "Dati storici della stazione meteo di Collinas",
-  start = null,
-  end = null,
-  showPeriod = true,
-  currentPath = "",
-}) {
-  const isActive = (href) => currentPath === href;
-
-  const navItems = [
-    { href: "/", label: "Home" },
-    { href: "/records", label: "Record" },
-    { href: "/radar", label: "Condizioni attuali" },
-    { href: "/biometeo", label: "Biometeo" },
-    { href: "/agrometeo", label: "Agrometeo" },
-    { href: "/grafici-previsione", label: "Grafici di previsione" },
-    { href: "/confronto-climatico", label: "Confronto climatico" },
-  ];
-
+const navItems = [
+  { href: "/", label: "Situazione" },
+  { href: "/grafici-previsione", label: "Previsioni" },
+  { href: "/radar", label: "Radar e satellite" },
+  { href: "/confronto-climatico", label: "Confronto climatico" },
+  { href: "/records", label: "Record" },
+  { href: "/agrometeo", label: "Agrometeo" },
+  { href: "/biometeo", label: "Biometeo" },
+];
+export default function SiteHeader({ title = "Meteo Collinas", kicker = "ARCHIVIO METEO", subtitle = "Dati storici della stazione meteo di Collinas", start = null, end = null, showPeriod = true, currentPath = "" }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [currentPath]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(event) { if (event.key === "Escape") setMenuOpen(false); }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+  const isActive = (href) => currentPath === href || (href !== "/" && String(currentPath || "").startsWith(`${href}/`));
+  const home = currentPath === "/";
   return (
-    <header className="siteHero">
-      <div className="heroTop">
-        <div className="heroLeft">
-          <div className="kicker">{kicker}</div>
-          <h1 className="title">{title}</h1>
-          <div className="subline">{subtitle}</div>
+    <>
+      <header className="siteHeader">
+        <div className="headerInner">
+          <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
+            <span className="brandTitle">Meteo <b>Collinas</b></span>
 
-          {showPeriod && start && end ? (
-            <div className="periodLine">
-              Periodo disponibile: {fmtDateISO(start)} — {fmtDateISO(end)}
-            </div>
-          ) : null}
-        </div>
-
-        <details className="mobileMenu">
-          <summary className="mobileMenuButton" aria-label="Apri menu">
-            <span />
-            <span />
-            <span />
-          </summary>
-
-          <nav className="mobileMenuPanel" aria-label="Menu mobile">
+          </Link>
+          <nav className="desktopNav" aria-label="Sezioni principali">
             {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`mobileMenuLink ${
-                  isActive(item.href) ? "active" : ""
-                }`}
-              >
-                {item.label}
-              </Link>
+              <Link key={item.href} href={item.href} className={`navLink ${isActive(item.href) ? "active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</Link>
             ))}
           </nav>
-        </details>
-      </div>
-
-      <div className="navStripWrap">
-        <nav className="navStrip" aria-label="Sezioni principali">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`navStripLink ${isActive(item.href) ? "active" : ""}`}
-            >
-              <span className="navStripText">{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <div className="liveBoxWrap">
-        <section className="liveBox" aria-label="Dati in tempo reale">
-          <div className="liveBoxHead">
-            <h2 className="liveBoxTitle">Dati in tempo reale</h2>
-          </div>
-
-          <div className="embedWrap">
-            <div className="embedFrame">
-              <iframe
-                src="https://www.weatherlink.com/embeddablePage/show/865c69d0529a4b2d907ab00a67d2935d/signature"
-                width="760"
-                height="200"
-                frameBorder="0"
-                title="WeatherLink Signature"
-              />
-            </div>
-          </div>
-        </section>
-      </div>
-
+          <button type="button" className="menuButton" aria-label={menuOpen ? "Chiudi menu" : "Apri menu"} aria-expanded={menuOpen} aria-controls="siteMobileNav" onClick={() => setMenuOpen((value) => !value)}>
+            <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+          </button>
+          {menuOpen && <nav id="siteMobileNav" className="mobileNav" aria-label="Menu mobile">
+            {navItems.map((item) => (
+              <Link key={item.href} href={item.href} className={`mobileLink ${isActive(item.href) ? "active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined} onClick={() => setMenuOpen(false)}>{item.label}</Link>
+            ))}
+          </nav>}
+        </div>
+      </header>
+      <div className="headerSpacer" aria-hidden="true" />
+      {!home && <div className="pageHeading">
+        {kicker && <div className="kicker">{kicker}</div>}
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+        {showPeriod && start && end && <p className="period">Periodo disponibile: {fmtDateISO(start)} — {fmtDateISO(end)}</p>}
+      </div>}
       <style jsx>{`
-        .siteHero {
-          border: 1px solid #e8e8e8;
-          border-radius: 24px;
-          background: rgba(255, 255, 255, 0.86);
-          backdrop-filter: blur(8px);
-          box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-          overflow: visible;
-          position: relative;
+        .siteHeader { position: fixed; top: 0; left: 0; right: 0; z-index: 10000; background: rgba(248,251,254,.96); height: 61px; box-sizing: border-box; backdrop-filter: blur(12px); border-bottom: 1px solid #dfe5e7; }
+        .headerSpacer { height: 61px; }
+        .headerInner { max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 20px; position: relative; }
+        .headerInner :global(.brand) { flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: #12243a; }
+        .brandTitle { font-size: 24px; font-weight: 780; letter-spacing: -0.035em; line-height: 1.1; }
+        .brandTitle b { color: #147d89; font-weight: inherit; }
+        .desktopNav { display: flex; align-items: center; gap: 5px; }
+        .desktopNav :global(.navLink) { display: flex; align-items: center; color: #3a4b5c; font-size: 13px; font-weight: 550; text-decoration: none; white-space: nowrap; border-radius: 9px; padding: 9px 10px; transition: background .15s, color .15s; }
+        .desktopNav :global(.navLink.active), .desktopNav :global(.navLink:hover) { color: #126d79; background: #e2eff3; }
+        .menuButton { display: none; border: 0; background: transparent; padding: 8px; color: #12243a; font-size: 26px; line-height: 1; cursor: pointer; }
+        .mobileNav { display: none; }
+        .pageHeading { max-width: 1280px; width: 100%; box-sizing: border-box; padding: 24px 24px 0; margin: 0 auto; }
+        .pageHeading h1 { font-size: 32px; line-height: 1.15; font-weight: 750; margin: 5px 0; color: #12243a; letter-spacing: -.025em; }
+        .kicker { font-size: 11px; font-weight: 650; color: #607181; letter-spacing: .08em; }
+        .pageHeading p { margin: 4px 0; color: #596777; font-size: 13px; line-height: 1.5; }
+        .pageHeading .period { font-size: 12px; }
+        @media (max-width: 1150px) {
+          .desktopNav { display: none; }
+          .menuButton { display: block; }
+          .mobileNav { display: grid; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border-bottom: 1px solid #dfe5e7; box-shadow: 0 8px 18px rgba(18,36,58,.08); padding: 7px 20px 14px; gap: 2px; max-height: calc(100dvh - 60px); overflow-y: auto; }
+          .mobileNav :global(.mobileLink) { display: block; padding: 12px 10px; border-bottom: 1px solid #eef0f1; font-size: 15px; color: #263a4d; text-decoration: none; }
+          .mobileNav :global(.mobileLink.active) { color: #087c78; font-weight: 750; }
         }
+        @media (max-width: 600px) {
+          .siteHeader, .headerSpacer { height: 55px; }
+          .headerInner { height: 54px; padding: 0 15px; }
+          .brandTitle { font-size: 21px; }
 
-        .heroTop {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 22px 22px 18px;
-          position: relative;
-          text-align: center;
-        }
-
-        .heroLeft {
-          width: 100%;
-          max-width: 920px;
-          margin: 0 auto;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-        }
-
-        .kicker {
-          font-size: 12px;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          color: rgba(15, 23, 42, 0.62);
-          font-weight: 900;
-        }
-
-        .title {
-          margin: 8px 0 0;
-          font-size: 52px;
-          line-height: 1.02;
-          letter-spacing: -0.02em;
-          font-weight: 950;
-          color: #0f172a;
-        }
-
-        .subline {
-          margin-top: 10px;
-          font-size: 14px;
-          color: rgba(15, 23, 42, 0.72);
-          line-height: 1.45;
-        }
-
-        .periodLine {
-          margin-top: 14px;
-          font-size: 13px;
-          color: rgba(15, 23, 42, 0.72);
-          line-height: 1.45;
-          font-weight: 700;
-        }
-
-        .mobileMenu {
-          display: none;
-          position: relative;
-          z-index: 20;
-        }
-
-        .mobileMenu summary {
-          list-style: none;
-        }
-
-        .mobileMenu summary::-webkit-details-marker {
-          display: none;
-        }
-
-        .mobileMenuButton {
-          width: 46px;
-          height: 46px;
-          border: 1px solid #d7dce2;
-          border-radius: 14px;
-          background: linear-gradient(180deg, #ffffff, #f3f6f9);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          cursor: pointer;
-          box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-        }
-
-        .mobileMenuButton span {
-          width: 21px;
-          height: 3px;
-          border-radius: 999px;
-          background: #0f172a;
-          display: block;
-        }
-
-        .mobileMenuPanel {
-          position: absolute;
-          top: 56px;
-          right: 0;
-          width: 250px;
-          border: 1px solid #d7dce2;
-          border-radius: 18px;
-          background: rgba(255, 255, 255, 0.98);
-          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
-          padding: 10px;
-          display: grid;
-          gap: 6px;
-        }
-
-        .mobileMenuLink {
-          display: block;
-          padding: 13px 14px;
-          border-radius: 13px;
-          font-size: 15px;
-          font-weight: 900;
-          color: #111827;
-          text-decoration: none;
-        }
-
-        .mobileMenuLink.active,
-        .mobileMenuLink:hover {
-          background: #f1f5f9;
-          color: #0f172a;
-        }
-
-        .navStripWrap {
-          padding: 0 22px 18px;
-        }
-
-        .navStrip {
-          width: min(980px, 100%);
-          margin: 0 auto;
-          min-height: 64px;
-          border: 1px solid #d7dce2;
-          border-radius: 18px;
-          background: linear-gradient(180deg, #f9fafb, #f2f5f8);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 34px;
-          padding: 12px 28px;
-        }
-
-        .navStripLink {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          text-decoration: none;
-          color: #111827;
-          position: relative;
-          padding: 10px 0;
-          transition: color 140ms ease, transform 140ms ease;
-        }
-
-        .navStripText {
-          display: inline-block;
-          font-size: 14px;
-          font-weight: 1000;
-          line-height: 1;
-          white-space: nowrap;
-        }
-
-        .navStripLink::after {
-          content: "";
-          position: absolute;
-          left: 0;
-          bottom: -2px;
-          width: 100%;
-          height: 3px;
-          border-radius: 999px;
-          background: #64748b;
-          transform: scaleX(0);
-          transform-origin: center;
-          transition: transform 160ms ease;
-        }
-
-        .navStripLink:hover {
-          color: #0f172a;
-          transform: translateY(-1px);
-        }
-
-        .navStripLink:hover::after,
-        .navStripLink:focus-visible::after,
-        .navStripLink.active::after {
-          transform: scaleX(1);
-        }
-
-        .navStripLink.active {
-          color: #0f172a;
-        }
-
-        .navStripLink:focus-visible {
-          outline: none;
-          color: #0f172a;
-        }
-
-        .liveBoxWrap {
-          padding: 0 22px 22px;
-        }
-
-        .liveBox {
-          max-width: 920px;
-          margin: 0 auto;
-          border: 1px solid #e5e7eb;
-          border-radius: 22px;
-          background: rgba(255, 255, 255, 0.94);
-          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
-          overflow: hidden;
-        }
-
-        .liveBoxHead {
-          padding: 14px 18px 10px;
-          border-bottom: 1px solid #eef1f4;
-          background: linear-gradient(
-            180deg,
-            rgba(248, 250, 252, 0.9),
-            rgba(255, 255, 255, 0.96)
-          );
-          display: flex;
-          justify-content: center;
-        }
-
-        .liveBoxTitle {
-          margin: 0;
-          font-size: 16px;
-          font-weight: 950;
-          letter-spacing: -0.01em;
-          color: #0f172a;
-        }
-
-        .embedWrap {
-          padding: 16px 18px 18px;
-        }
-
-        .embedFrame {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          overflow: hidden;
-        }
-
-        .embedFrame iframe {
-          border-radius: 16px;
-        }
-
-        @media (max-width: 1080px) {
-          .title {
-            font-size: 44px;
-          }
-
-          .navStrip {
-            min-height: auto;
-            gap: 20px 24px;
-            padding: 16px 18px;
-            flex-wrap: wrap;
-          }
-
-          .navStripText {
-            font-size: 16px;
-          }
-
-          .embedFrame iframe {
-            width: 100%;
-            max-width: 760px;
-          }
-
-          .liveBox {
-            max-width: 100%;
-          }
-        }
-
-        @media (max-width: 640px) {
-          .siteHero {
-            border-radius: 20px;
-          }
-
-          .heroTop {
-            display: block;
-            padding: 20px 18px 18px;
-            text-align: left;
-          }
-
-          .heroLeft {
-            max-width: none;
-            margin: 0;
-            align-items: flex-start;
-          }
-
-          .title {
-            font-size: 36px;
-            padding-right: 54px;
-          }
-
-          .subline {
-            padding-right: 18px;
-          }
-
-          .navStripWrap {
-            display: none;
-          }
-
-          .mobileMenu {
-            display: block;
-            position: absolute;
-            top: 18px;
-            right: 18px;
-          }
-
-          .liveBoxWrap {
-            padding: 0 14px 18px;
-          }
+          .pageHeading { padding: 18px 15px 0; }
+          .pageHeading h1 { font-size: 27px; }
         }
       `}</style>
-    </header>
+    </>
   );
 }

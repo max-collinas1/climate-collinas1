@@ -1,35 +1,18 @@
 import SiteHeader from "./SiteHeader";
-
+import CurrentObservations from "./CurrentObservations";
 export default function SiteLayout({ children, headerProps = null }) {
   return (
     <div className="page">
-      <div className="pageInner">
-        {headerProps ? <SiteHeader {...headerProps} /> : null}
-        {children}
-      </div>
-
+      {headerProps ? <SiteHeader {...headerProps} /> : null}
+      <div className="pageInner"><div className="livePanel"><CurrentObservations headingLevel={headerProps?.currentPath === "/" ? 1 : 2} /></div>{children}</div>
+      <style jsx global>{`
+        body { margin: 0; background: #edf2f7; }
+      `}</style>
       <style jsx>{`
-        .page {
-          min-height: 100vh;
-          background:
-            radial-gradient(
-              1200px 400px at 20% 0%,
-              rgba(15, 23, 42, 0.05),
-              transparent 60%
-            ),
-            radial-gradient(
-              900px 350px at 90% 10%,
-              rgba(2, 132, 199, 0.07),
-              transparent 55%
-            ),
-            linear-gradient(180deg, #ffffff, #f8fafc);
-          padding: 18px 10px 50px;
-        }
-
-        .pageInner {
-          max-width: 1280px;
-          margin: 0 auto;
-        }
+        .page { min-height: 100vh; background: #edf2f7; color: #12243a; }
+        .livePanel { margin-bottom: 12px; }
+        .pageInner { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; width: 100%; box-sizing: border-box; }
+        @media (max-width: 600px) { .pageInner { padding: 12px 12px 28px; } }
       `}</style>
     </div>
   );
