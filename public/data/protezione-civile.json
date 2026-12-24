@@ -1,8 +1,8 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2026-12-24T03:07:06.528Z",
-  "checkedAt": "2026-12-24T03:07:06.528Z",
+  "updatedAt": "2026-12-24T04:07:12.665Z",
+  "checkedAt": "2026-12-24T04:07:12.665Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
@@ -31,27 +31,27 @@
     "sourceImage": null
   },
   "advisory": {
-    "title": "Nessun avviso di criticità attivo",
-    "url": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
-    "date": "2026-12-24",
-    "level": "green",
-    "label": "Nessuna criticità",
-    "validFrom": "2026-12-24T13:00:00.000Z",
-    "validTo": "2026-12-25T22:59:00.000Z",
-    "bulletinValidFrom": "2026-12-24T13:00:00.000Z",
-    "bulletinValidTo": "2026-12-25T22:59:00.000Z",
+    "title": "Bollettino di Criticita' regionale del 23/12/2026",
+    "url": "https://www.sardegnaambiente.it/documenti/BCR_357_2026_del_24-12-2026.pdf",
+    "date": "2026-12-23",
+    "level": "unknown",
+    "label": "Stato non disponibile",
+    "validFrom": "2026-12-23T13:00:00.000Z",
+    "validTo": "2026-12-24T22:59:00.000Z",
+    "bulletinValidFrom": "2026-12-23T13:00:00.000Z",
+    "bulletinValidTo": "2026-12-24T22:59:00.000Z",
     "alertValidFrom": null,
     "alertValidTo": null,
     "riskLevels": {
       "hydrogeological": "green",
-      "hydraulic": "green",
-      "thunderstorms": "green"
+      "hydraulic": "unknown",
+      "thunderstorms": "unknown"
     },
     "risks": [],
     "riskHydrogeological": false,
     "riskHydraulic": false,
     "riskThunderstorms": false,
     "appliesToZone": true,
-    "detailSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092"
+    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_357_2026_del_24-12-2026.pdf"
   }
 }
