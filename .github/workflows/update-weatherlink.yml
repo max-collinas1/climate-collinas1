@@ -1,9 +1,14 @@
-name: Acquisizione WeatherLink 5 minuti
+name: Acquisizione WeatherLink 15 minuti
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '5,10,20,25,35,40,50,55 * * * *'
-    - cron: '0,15,30,45 * * * *'
+    inputs:
+      mode:
+        description: Modalità acquisizione
+        type: choice
+        options:
+          - both
+          - close
+        default: both
 permissions:
   contents: write
 concurrency:
@@ -12,21 +17,23 @@ concurrency:
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/update-weatherlink.mjs
+      - name: Acquisizione
+        run: node scripts/update-weatherlink.mjs
         env:
-          WL_MODE: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '0,15,30,45 * * * *') && 'both' || 'summary' }}
+          WL_MODE: ${{ inputs.mode }}
           WL_API_KEY: ${{ secrets.WL_API_KEY }}
           WL_API_SECRET: ${{ secrets.WL_API_SECRET }}
           WL_STATION_ID: ${{ secrets.WL_STATION_ID }}
-      - if: ${{ !cancelled() }}
+      - name: Salvataggio archivio
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -e
