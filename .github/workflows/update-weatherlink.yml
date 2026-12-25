@@ -6,9 +6,10 @@ on:
         description: Modalità acquisizione
         type: choice
         options:
+          - api
           - both
           - close
-        default: both
+        default: api
 permissions:
   contents: write
 concurrency:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
