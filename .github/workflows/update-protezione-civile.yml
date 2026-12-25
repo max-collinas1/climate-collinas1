@@ -1,18 +1,16 @@
 name: Aggiorna allerte Protezione Civile
 on:
-  schedule:
-    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: protezione-civile-collinas-oraria
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+  cancel-in-progress: false
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 345
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +18,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: '22'
       - name: Verifica Poppler
         run: |
           if ! command -v pdftotext || ! command -v pdftoppm; then
@@ -31,66 +29,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           files=(public/data/protezione-civile-{oggi,domani}.jpg public/data/protezione-civile.json)
           refresh() {
             git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main || return 1
             git checkout --force --detach origin/main || return 1
-            local before
+            local before log
             before=$(date +%s%3N)
-            local log="$RUNNER_TEMP/pc-check.log"
+            log="$RUNNER_TEMP/pc-check.log"
             timeout 150s node scripts/update-protezione-civile.mjs 2>&1 | tee "$log" || return 1
             if grep -Fq 'Pagina dei bollettini non leggibile' "$log"; then return 1; fi
             node - "$before" <<'JS' || return 1
           const d=require('./public/data/protezione-civile.json')
-          if(!(Date.parse(d.checkedAt)>=Number(process.argv[2]))) throw Error("Controllo non completato")
-          if(d.sourceState!=="current" || !d.advisory?.level || d.advisory.level==="unknown") console.log("::warning::Verificare il bollettino regionale")
+          if(!(Date.parse(d.checkedAt)>=Number(process.argv[2]))) throw Error('Controllo non completato')
+          if(d.sourceState!=='current'||!d.advisory?.level||d.advisory.level==='unknown') console.log('::warning::Verificare il bollettino regionale')
           JS
             git add -- "${files[@]}" || return 1
             if git diff --cached --quiet; then return 0; fi
-            if git diff --cached --quiet -- "${files[0]}" "${files[1]}" && node - <<'JS'
-          const old=JSON.parse(require('node:child_process').execFileSync('git',['show','HEAD:public/data/protezione-civile.json'],{encoding:'utf8'}))
-          const now=require('./public/data/protezione-civile.json')
-          const age=Date.parse(now.checkedAt)-Date.parse(old.checkedAt)
-          const sameHour=Math.floor(Date.parse(now.checkedAt)/3600000)===Math.floor(Date.parse(old.checkedAt)/3600000)
-          delete old.checkedAt
-          delete now.checkedAt
-          process.exit(age>=0 && sameHour && require('node:util').isDeepStrictEqual(old,now)?0:1)
-          JS
-            then return 0; fi
-            git commit -m "Aggiorna Protezione Civile" || return 1
+            git commit -m 'Aggiorna Protezione Civile' || return 1
             git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main || return 1
             test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/main)" || return 1
             git push origin HEAD:refs/heads/main || return 1
           }
-          end=$(( $(date +%s) + 19200 ))
-          failures=0
-          while true; do
-            ok=0
-            for attempt in 1 2 3; do
-              echo "Controllo $(TZ=Europe/Rome date '+%d/%m %H:%M:%S') - tentativo $attempt"
-              if refresh; then
-                ok=1
-                echo "Controllo completato su $(git rev-parse --short HEAD)"
-                break
-              fi
-              echo "::warning::Tentativo $attempt fallito"
-              if ((attempt<3)); then sleep 30; fi
-            done
-            now=$(date +%s)
-            if ((ok==0)); then
-              echo "::error::Controllo fallito, nuovo tentativo tra 10 minuti"
-              failures=1
-              next=$((now+600))
-            else
-              hour=$(TZ=Europe/Rome date +%H)
-              step=3600
-              if ((10#$hour>=11 && 10#$hour<17)); then step=900; fi
-              next=$(( (now-420)/step*step + step + 420 ))
-            fi
-            if ((next>=end)); then break; fi
-            echo "Prossimo controllo $(TZ=Europe/Rome date -d "@$next" '+%d/%m %H:%M')"
-            sleep "$((next-now))"
+          for attempt in 1 2 3; do
+            if refresh; then exit 0; fi
+            if ((attempt<3)); then sleep 15; fi
           done
-          exit "$failures"
+          exit 1
