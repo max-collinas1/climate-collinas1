@@ -1,34 +1,32 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2026-12-25T23:01:29.002Z",
-  "checkedAt": "2026-12-26T11:31:38.526Z",
+  "updatedAt": "2026-12-26T12:01:33.497Z",
+  "checkedAt": "2026-12-26T12:01:33.497Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
   "method": "official-maps-and-criticality-bulletin",
-  "sourceState": "waiting-new-bulletin",
+  "sourceState": "current",
   "sourceDates": {
-    "officialToday": "25-12-2026",
-    "officialTomorrow": "26-12-2026"
+    "officialToday": "26-12-2026",
+    "officialTomorrow": "27-12-2026"
   },
   "today": {
-    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20261225123901.jpg",
+    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20261226124828.jpg",
     "date": "26-12-2026",
     "pending": false,
-    "rolledFromPreviousBulletin": true,
-    "note": "Mappa odierna ricavata dalla previsione per il giorno successivo del bollettino precedente.",
+    "rolledFromPreviousBulletin": false,
     "mapUrl": "/data/protezione-civile-oggi.jpg",
-    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20261225123901.jpg"
+    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20261226124828.jpg"
   },
   "tomorrow": {
-    "remoteUrl": null,
+    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20261226124845.jpg",
     "date": "27-12-2026",
-    "pending": true,
+    "pending": false,
     "rolledFromPreviousBulletin": false,
-    "note": "In attesa del bollettino odierno, normalmente pubblicato nel pomeriggio.",
-    "mapUrl": null,
-    "sourceImage": null
+    "mapUrl": "/data/protezione-civile-domani.jpg",
+    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20261226124845.jpg"
   },
   "advisory": {
     "title": "Bollettino di Criticita' regionale del 25/12/2026",
@@ -55,5 +53,5 @@
     "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_359_2026_del_26-12-2026.pdf"
   },
   "advisorySourceState": "verified",
-  "advisoryVerifiedAt": "2026-12-26T11:31:38.526Z"
+  "advisoryVerifiedAt": "2026-12-26T12:01:33.497Z"
 }
