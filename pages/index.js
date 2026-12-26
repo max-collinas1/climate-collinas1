@@ -181,13 +181,15 @@ function formatLongDate(iso) {
   if (!d) return iso || "—";
   return `${WEEKDAYS_IT[d.getDay()]} ${d.getDate()} ${MONTHS_IT_LOWER[d.getMonth()]} ${d.getFullYear()}`;
 }
-function formatPeriodLabel(mode, selectedDate) {
+function formatPeriodLabel(mode, selectedDate, data) {
   if (!selectedDate) return "—";
   if (mode === "day") return formatLongDate(selectedDate);
-  if (mode === "week" || mode === "month") {
-    return `Fino a ${formatLongDate(selectedDate)}`;
-  }
-  return formatLongDate(selectedDate);
+  const bounds = getPeriodBounds(mode, selectedDate);
+  const start = n(data?.windowStartTimestamp);
+  const end = n(data?.latestTimestamp);
+  const periodStart = Number.isFinite(start) ? start : isoToLocalDate(bounds.startISO)?.getTime();
+  const periodEnd = Number.isFinite(end) ? end : isoToLocalDate(bounds.endISO)?.getTime();
+  return formatChartDateReference(mode, periodStart, periodEnd, selectedDate) || formatLongDate(selectedDate);
 }
 function degToCardinal8(v) {
   const nn = Number(v);
@@ -321,6 +323,27 @@ function makePeriodDataZoom() {
       moveOnMouseMove: true,
     },
   ];
+}
+function makeArchiveToolbox({ filename, isMobile, yAxisCount = 1 }) {
+  const base = makeChartToolbox({ filename, isMobile });
+  if (isMobile) return { ...base, left: undefined, right: 5, top: 0, itemSize: 15, feature: { saveAsImage: base.feature.saveAsImage } };
+  return { ...base, feature: { dataZoom: { title: { zoom: "Zoom area", back: "Zoom precedente" }, xAxisIndex: [0], yAxisIndex: false, filterMode: "none" }, ...base.feature } };
+}
+function makeArchiveDataZoom(isMobile, yAxisCount = 1) {
+  if (isMobile) return [];
+  const common = { type: "inside", filterMode: "none", zoomOnMouseWheel: true, moveOnMouseWheel: false, moveOnMouseMove: true };
+  return [{ ...common, xAxisIndex: [0] }];
+}
+function humidityAxisFromPairs(...pairs) {
+  const values = pairs.flatMap((series) => seriesValues(series).map((point) => point.value)).filter((value) => value >= 0 && value <= 100);
+  if (!values.length) return { min: 0, max: 100, interval: 20 };
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const padding = Math.max(2, (high - low) * 0.06);
+  const step = Math.max(1, niceStep(high - low + padding * 2, 5));
+  const min = Math.max(0, Math.floor((low - padding) / step) * step);
+  const max = Math.min(100, Math.ceil((high + padding) / step) * step);
+  return { min, max, interval: step };
 }
 function formatChartDateReference(mode, startTimestamp, endTimestamp, selectedDate) {
   if (mode === "day") {
@@ -1199,6 +1222,13 @@ function CivilProtectionSection({ status = null }) {
   const rawValidTo = advisory?.validTo || advisory?.bulletinValidTo || null;
   const validFrom = formatAlertDateTime(rawValidFrom);
   const validTo = formatAlertDateTime(rawValidTo);
+  const formatOverviewDate = (value) => {
+    const date = new Date(value);
+    if (!value || !Number.isFinite(date.getTime())) return "—";
+    const parts = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).formatToParts(date);
+    const get = type => parts.find(part => part.type === type)?.value || "";
+    return `${get("day")} ${get("month")}, ${get("hour")}:${get("minute")}`;
+  };
   const hasValidity = Boolean(validFrom && validTo);
   const todayParts = parseCivilDateParts(data?.today?.date);
   const startParts = formatRomeDateTimeParts(rawValidFrom);
@@ -1288,17 +1318,22 @@ function CivilProtectionSection({ status = null }) {
   ];
   return (
     <article className="lowerPanel civilCompactSection">
-      <details className="civilExpandable">
+      <details className="civilExpandable" style={{ "--civil-border-tone": metaForLevel(summaryLevel).color }}>
         <summary className={`civilOverview ${summaryLevel}`} style={{ "--civil-overview-tone": metaForLevel(summaryLevel).color }}>
           <div className="civilOverviewMain">
-            <span className="civilOverviewDot" aria-hidden="true" />
-            <div className="civilOverviewText"><strong>Protezione Civile <small>SARD-C</small></strong><b>{summary.title}{noticeState.future && summaryLevel !== "unknown" ? " prevista" : ""}{summaryLevel !== "unknown" && !noticeState.validityKnown ? " · validità da verificare" : ""}</b></div>
+            <span className="civilOverviewIcon" aria-hidden="true">
+              {summaryLevel === "green" ? <svg viewBox="0 0 24 24"><path d="M12 3 21 7v5c0 4.5-3.1 7.5-9 10-5.9-2.5-9-5.5-9-10V7l9-4Z"/><path d="m8 12 3 3 5-6"/></svg> : summaryLevel === "unknown" ? <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.9.4c0 2-3 2.5-3 4.4M12 17.5h.01"/></svg> : <svg viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg>}
+            </span>
+            <div className="civilOverviewText">
+              <strong>Protezione Civile <span>· SARD-C</span></strong>
+              <b>{summaryLevel === "green" ? "Nessuna allerta" : summary.title}{noticeState.future && summaryLevel !== "unknown" ? " prevista" : ""}</b>
+              {summaryLevel !== "unknown" && !noticeState.validityKnown && <small>Validità da verificare</small>}
+            </div>
           </div>
           <div className="civilOverviewSide">
-            {hasValidity && <span className="civilOverviewValidity">{validFrom} – {validTo}</span>}
-            <span className="civilOverviewChecked">{checkedAt ? `Controllo ${formatUpdated(checkedAt)}` : "Controllo non disponibile"}</span>
+            {hasValidity ? <span className="civilOverviewValidity">{noticeState.expired ? "Ultimo periodo" : "Periodo"}: <span>{formatOverviewDate(rawValidFrom)} → {formatOverviewDate(rawValidTo)}</span></span> : <span className="civilOverviewValidity">Periodo non verificato</span>}
           </div>
-          <span className="civilOverviewChevron" aria-hidden="true">⌄</span>
+          <span className="civilOverviewChevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
         </summary>
         <div className="civilExpandedBody">
       <section className="civilCompactTimelinePanel">
@@ -1448,27 +1483,26 @@ function CivilProtectionSection({ status = null }) {
         .civilCompactSection { margin: 0; min-width: 0; }
         .civilExpandable { min-width: 0; }
         .civilExpandable summary::-webkit-details-marker { display: none; }
-        .civilOverview { color: #17364b; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; padding: 9px 13px; background: #fff; border: 1px solid #dfe9ef; border-radius: 12px; min-height: 36px; }
-        .civilOverview:hover { border-color: #b7c8d4; }
-        .civilOverview:focus-visible { outline: 2px solid #147d89; outline-offset: 2px; }
-        .civilOverview.yellow { background: #fff8df; border-color: #e4c262; }
-        .civilOverview.orange { background: #fff0e3; border-color: #ebac76; }
-        .civilOverview.red { background: #fff0ef; border-color: #ef9b98; }
-        .civilOverview.unknown { background: #f8fafc; border-color: #d3dee7; }
-        .civilOverviewMain { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
-        .civilOverviewDot { width: 10px; height: 10px; border-radius: 50%; background: var(--civil-overview-tone); flex: 0 0 10px; }
-        .civilOverviewText { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; }
-        .civilOverviewText strong { font-size: 13px; font-weight: 720; }
-        .civilOverviewText strong small { font-size: 10px; color: #607789; font-weight: 500; margin-left: 4px; }
-        .civilOverviewText b { font-size: 12px; color: #315a46; font-weight: 700; }
-        .civilOverview.yellow .civilOverviewText b { color: #835800; }
-        .civilOverview.orange .civilOverviewText b { color: #963d00; }
-        .civilOverview.red .civilOverviewText b { color: #b11d26; }
-        .civilOverview.unknown .civilOverviewText b { color: #526579; }
-        .civilOverviewSide { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px 12px; text-align: right; }
-        .civilOverviewValidity, .civilOverviewChecked { font-size: 10px; color: #536b7d; }
-        .civilOverviewChevron { font-size: 22px; color: #536b7d; line-height: 1; flex: 0 0 auto; }
-        .civilExpandable[open] .civilOverviewChevron { transform: rotate(180deg); }
+        .civilOverview { --civil-status-text: #17613c; --civil-icon-bg: #d3eee0; color: var(--civil-status-text); cursor: pointer; list-style: none; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 5px; padding: 11px 42px 10px; background: #eaf7ef; border: 2.5px solid var(--civil-overview-tone); border-radius: 14px; position: relative; text-align: center; }
+        .civilOverview:hover { filter: brightness(.985); }
+        .civilOverview:focus-visible { outline: 2px solid #147d89; outline-offset: 3px; }
+        .civilOverview.yellow { --civil-status-text: #765300; --civil-icon-bg: #f9e8a7; background: #fff7da; }
+        .civilOverview.orange { --civil-status-text: #8d3b05; --civil-icon-bg: #ffdfc5; background: #fff0e3; }
+        .civilOverview.red { --civil-status-text: #a1202b; --civil-icon-bg: #ffd9df; background: #fff0ef; }
+        .civilOverview.unknown { --civil-status-text: #465e73; --civil-icon-bg: #e0e8ef; background: #f3f6f9; }
+        .civilOverviewMain { display: flex; align-items: center; justify-content: center; gap: 11px; min-width: 0; }
+        .civilOverviewIcon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; color: var(--civil-status-text); background: var(--civil-icon-bg); }
+        .civilOverviewIcon svg, .civilOverviewChevron svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .civilOverviewText { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+        .civilOverviewText strong { font-size: 13px; font-weight: 650; color: var(--civil-status-text); }
+        .civilOverviewText strong span { font-weight: 500; }
+        .civilOverviewText b { font-size: 23px; line-height: 1.14; color: var(--civil-status-text); font-weight: 800; letter-spacing: -.3px; }
+        .civilOverviewText small { font-size: 11px; font-weight: 650; }
+        .civilOverviewSide { display: flex; justify-content: center; min-width: 0; text-align: center; }
+        .civilOverviewValidity { font-size: 12px; line-height: 1.4; color: var(--civil-status-text); }
+        .civilOverviewValidity span { font-weight: 600; }
+        .civilOverviewChevron { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; color: var(--civil-status-text); transition: transform .18s ease; }
+        .civilExpandable[open] .civilOverviewChevron { transform: translateY(-50%) rotate(180deg); }
         .civilExpandedBody { display: flex; flex-direction: column; gap: 8px; padding: 9px; margin-top: 6px; border: 1px solid #dfe9ef; border-radius: 14px; background: #fff; }
         .civilCompactTimelinePanel { min-width: 0; border-radius: 10px; padding: 10px 20px 8px; background: #f1f5f8; }
         .civilCompactTimelineTitle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
@@ -1527,13 +1561,20 @@ function CivilProtectionSection({ status = null }) {
         .civilRegionalLink:hover { text-decoration: underline; }
         @media (max-width: 790px) { .civilCompactMain { grid-template-columns: 1fr; } }
         @media (max-width: 600px) {
-          .civilOverview { padding: 9px; flex-wrap: wrap; gap: 6px 9px; }
-          .civilOverviewMain { flex-basis: calc(100% - 33px); }
-          .civilOverviewSide { order: 2; flex: 1; justify-content: flex-start; text-align: left; gap: 3px 8px; }
-          .civilOverviewText b { font-size: 11px; }
+          .civilOverview { padding: 9px 36px 8px; gap: 4px; border: 3px solid var(--civil-overview-tone); border-radius: 12px; }
+          .civilExpandedBody { border: 3px solid var(--civil-border-tone); }
+          .civilOverviewIcon { left: 7px; width: 28px; height: 28px; border-radius: 8px; }
+          .civilOverviewIcon svg { width: 18px; height: 18px; }
+          .civilOverviewText strong { font-size: 11px; }
+          .civilOverviewText b { font-size: 19px; line-height: 1.14; }
+          .civilOverviewValidity { font-size: 11px; }
+          .civilOverviewValidity span { display: block; }
+          .civilOverviewChevron { right: 6px; width: 24px; height: 24px; }
+          .civilOverviewChevron svg { width: 19px; height: 19px; }
           .civilExpandedBody { padding: 6px; gap: 6px; }
           .civilCompactTimelinePanel { padding: 8px 10px; }
-          .civilCompactTimelineTitle { gap: 4px; }
+          .civilCompactTimelineTitle { gap: 4px; justify-content: center; text-align: center; flex-direction: column; }
+          .civilCompactValidityText { justify-content: center; }
           .civilCompactHourTick:not(.major) span { display: none; }
           .civilMobileTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
           .civilMobileTabs button { min-height: 34px; color: #31566d; background: #eef4f7; border: 1px solid #dce6ee; border-radius: 8px; font-size: 12px; cursor: pointer; }
@@ -3217,7 +3258,7 @@ const FORECAST_LATITUDE = 39.6413;
 const FORECAST_LONGITUDE = 8.8399;
 const FORECAST_TIMEZONE = "Europe/Rome";
 const FORECAST_REFRESH_MS = 60 * 60 * 1000;
-const FORECAST_CACHE_KEY = "meteo-collinas:forecast-cache-v27-ensemble-02mm";
+const FORECAST_CACHE_KEY = "meteo-collinas:forecast-cache-v34-ensemble-hourly-max-02mm";
 const FORECAST_BANDS = [
   { key: "night", label: "Notte", timeLabel: "00–06", start: 0, end: 6, night: true },
   { key: "morning", label: "Mattino", timeLabel: "06–12", start: 6, end: 12, night: false },
@@ -3473,7 +3514,7 @@ function overviewWeatherForDay(day) {
     ? {
         kind: representative.weather?.kind || "sun",
         label: representative.weather?.label || "Sereno",
-        night: Boolean(representative.night),
+        night: false,
       }
     : {
         kind: "sun",
@@ -4099,39 +4140,27 @@ function ensembleProbabilityForPeriod(ensembleForecast, timestamps) {
   const hourly = ensembleForecast?.hourly || {};
   const times = Array.isArray(hourly.time) ? hourly.time : [];
   const keys = ensembleMemberKeys(hourly, "precipitation");
-  const members = keys.some((key) => key !== "precipitation")
-    ? keys.filter((key) => key !== "precipitation")
-    : keys;
-  if (!times.length || !members.length || !timestamps.length) return null;
-  const desired = new Set(timestamps.map((timestamp) => String(timestamp).slice(0, 16)));
-  const indexes = [];
-  for (let index = 0; index < times.length; index += 1) {
-    if (desired.has(String(times[index]).slice(0, 16))) indexes.push(index);
-  }
-  if (!indexes.length) return null;
+  if (!times.length || !keys.length || !timestamps.length) return null;
+  const indexByTime = new Map(times.map((time, index) => [String(time).slice(0, 16), index]));
+  const indexes = [...new Set(timestamps.map((timestamp) => {
+    const date = new Date(`${String(timestamp).slice(0, 16)}:00Z`);
+    if (!Number.isFinite(date.getTime())) return undefined;
+    date.setUTCHours(date.getUTCHours() + 1);
+    return indexByTime.get(date.toISOString().slice(0, 16));
+  }))];
+  if (indexes.some((index) => !Number.isInteger(index)) || indexes.length !== timestamps.length) return null;
   let validMembers = 0;
   let wetMembers = 0;
-  for (const member of members) {
-    let total = 0;
-    let valid = 0;
-    for (const index of indexes) {
-      const value = n(hourly[member]?.[index]);
-      if (!Number.isFinite(value)) continue;
-      valid += 1;
-      total += Math.max(0, value);
-    }
-    if (!valid) continue;
+  for (const member of keys) {
+    const values = indexes.map((index) => n(hourly[member]?.[index]));
+    if (!values.every((value) => Number.isFinite(value) && value >= 0)) continue;
     validMembers += 1;
-    if (total >= 0.2) wetMembers += 1;
+    if (values.reduce((sum, value) => sum + value, 0) >= 0.2 - 1e-9) wetMembers += 1;
   }
-  return validMembers ? Math.round((wetMembers / validMembers) * 100) : null;
+  return validMembers ? Math.round(wetMembers / validMembers * 100) : null;
 }
 function ensembleForDay(dayIndex, iso, ecmwfEnsemble) {
-  if (dayIndex < 3) return null;
-  const timestamps = Array.from({ length: 24 }, (_, hour) => `${iso}T${pad2(hour)}:00`);
-  return Number.isFinite(ensembleProbabilityForPeriod(ecmwfEnsemble, timestamps))
-    ? ecmwfEnsemble
-    : null;
+  return ecmwfEnsemble || null;
 }
 function forecastDeterministicRange(low, high) {
   const minimum = n(low);
@@ -4262,10 +4291,8 @@ function buildShortForecast(aromeHd, aromeStandard, iconModel, ecmwfModel, ecmwf
     const dailyMin = dailyIndex >= 0 ? n(daily.temperature_2m_min?.[dailyIndex]) : NaN;
     const temperatureMaximum = Number.isFinite(summary.temperatureMax) ? summary.temperatureMax : dailyMax;
     const temperatureMinimum = Number.isFinite(summary.temperatureMin) ? summary.temperatureMin : dailyMin;
-    const rainProbability = ensembleProbabilityForPeriod(
-      ensembleForecast,
-      Array.from({ length: 24 }, (_, hour) => `${iso}T${pad2(hour)}:00`),
-    );
+    const hourlyProbabilities = hourly.map((point) => point.rainProbability).filter(Number.isFinite);
+    const rainProbability = hourlyProbabilities.length ? Math.max(...hourlyProbabilities) : null;
     const precipitation = summary.precipitationValues.length ? summary.precipitationTotal : null;
     return {
       iso,
@@ -4563,6 +4590,7 @@ function ForecastSection() {
             forecast_days: String(days),
             cell_selection: "land",
             hourly: "precipitation",
+            temporal_resolution: "hourly",
           }).toString();
           try {
             const response = await fetch(url.toString(), { cache: "no-store" });
@@ -4571,7 +4599,7 @@ function ForecastSection() {
             return null;
           }
         };
-        const ecmwfEnsemble = await fetchEnsemble(FORECAST_ECMWF_ENSEMBLE, FORECAST_DAYS);
+        const ecmwfEnsemble = await fetchEnsemble(FORECAST_ECMWF_ENSEMBLE, FORECAST_DAYS + 1);
         const built = buildShortForecast(
           aromeHd,
           aromeStandard,
@@ -4703,6 +4731,7 @@ function ForecastSection() {
         slice.find((point) => n(point.precipitation) > 0 || n(point.rainProbability) > 0) ||
         slice[Math.floor(slice.length / 2)] ||
         first;
+      const hourlyProbabilities = slice.map((point) => point.rainProbability).filter(Number.isFinite);
       rows.push({
         ...representative,
         slotLabel:
@@ -4711,7 +4740,7 @@ function ForecastSection() {
             : first.timeLabel,
         temperature: avgFinite(slice.map((point) => point.temperature)),
         precipitation: sumFinite(slice.map((point) => point.precipitation)),
-        rainProbability: maxFinite(slice.map((point) => point.rainProbability)),
+        rainProbability: hourlyProbabilities.length ? Math.max(...hourlyProbabilities) : null,
         windSpeed: avgFinite(slice.map((point) => point.windSpeed)),
         windGust: maxFinite(slice.map((point) => point.windGust)),
         windDirectionDegrees: directionDegrees,
@@ -4729,8 +4758,7 @@ function ForecastSection() {
   return (
     <section className="forecastSection" aria-label="Previsioni per Collinas">
       <div className="forecastHeader">
-        <h2>Previsioni</h2>
-        <p>Previsioni per i prossimi 7 giorni</p>
+        <h2>Previsioni per Collinas</h2>
         <div className="forecastUpdate">{updatedLabel}</div>
       </div>
       {loading && !forecast.length && (
@@ -4749,53 +4777,36 @@ function ForecastSection() {
             aria-label="Seleziona il giorno della previsione"
             onScroll={updateForecastTabsPosition}
           >
-            {forecast.map((day, index) => {
-              const overview = overviewWeatherForDay(day);
-              const isActive = index === safeActiveDayIndex;
-              return (
-                <button
-                  key={day.iso}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`dayTab ${isActive ? "active" : ""}`}
-                  onClick={() => setActiveDayIndex(index)}
-                >
-                  <span className="dayTabContent">
-                    <span className="dayTabTop">
-                      <span className="dayTabDate">{day.dateLabel}</span>
+            {(() => {
+              const values = forecast.flatMap(day => [day.maxRange?.high, day.minRange?.low]).filter(Number.isFinite);
+              const low = values.length ? Math.min(...values) - 2 : 0;
+              const high = values.length ? Math.max(...values) + 2 : 20;
+              const y = value => 14 + (high - value) / Math.max(1, high - low) * 60;
+              const line = (key, edge) => forecast.reduce((acc, day, i) => {
+                const value = day[key]?.[edge];
+                if (!Number.isFinite(value)) return { path: acc.path, open: false };
+                return { path: `${acc.path} ${acc.open ? "L" : "M"}${50 + i * 100},${y(value)}`, open: true };
+              }, { path: "", open: false }).path;
+              return <div className="forecastTrend">
+                <svg className="forecastTrendLines" viewBox={`0 0 ${forecast.length * 100} 92`} preserveAspectRatio="none" aria-hidden="true">
+                  <path d={line("maxRange", "high")} fill="none" stroke="#df8253" strokeWidth="2.3" vectorEffect="non-scaling-stroke"/>
+                  <path d={line("minRange", "low")} fill="none" stroke="#438ab9" strokeWidth="2.3" vectorEffect="non-scaling-stroke"/>
+                </svg>
+                {forecast.map((day, index) => {
+                  const overview = overviewWeatherForDay(day);
+                  const probability = day.rainProbability == null ? NaN : n(day.rainProbability);
+                  return <button key={day.iso} type="button" role="tab" aria-selected={index === safeActiveDayIndex} className={`trendDay ${index === safeActiveDayIndex ? "active" : ""}`} onClick={() => setActiveDayIndex(index)}>
+                    <span className="trendDate">{day.dateLabel}</span>
+                    <span className="trendIcon">{day.available ? <WeatherForecastIcon kind={overview.kind} night={overview.night}/> : "—"}</span>
+                    <span className="trendPlot">
+                      {[{range:day.maxRange,edge:"high",kind:"maximum"},{range:day.minRange,edge:"low",kind:"minimum"}].map(item => Number.isFinite(item.range?.[item.edge]) && <span key={item.kind} className={`trendPoint ${item.kind}`} style={{top:`${y(item.range[item.edge])}px`}}><i/><b>{formatForecastRange(item.range)}</b></span>)}
                     </span>
-                    <span className="dayTabPrimary">
-                      <span className="dayTabIcon">
-                        {day.available ? <WeatherForecastIcon kind={overview.kind} night={overview.night} /> : <span aria-label="Previsione non disponibile">—</span>}
-                      </span>
-                      <span className="dayTabTemps">
-                        <strong style={{ color: temperatureRangeTone(day.maxRange) }}>
-                          {formatForecastRange(day.maxRange)}
-                        </strong>
-                        <strong style={{ color: FORECAST_MIN_TEMP_COLOR }}>
-                          {formatForecastRange(day.minRange)}
-                        </strong>
-                      </span>
-                    </span>
-                    <span className="dayTabRain">
-                      <span className="dayTabRainMetric">
-                        <b>Pioggia</b>
-                        <strong>{day.rainRange}</strong>
-                      </span>
-                      <span className="dayTabRainMetric" title={day.dayIndex < 3 ? "Probabilità non disponibile dal modello deterministico: occorre un ensemble dello stesso sistema previsionale." : "Probabilità di almeno 0,2 mm nella giornata stimata dall'ensemble ECMWF; può differire dall'accumulo previsto dal modello deterministico."}>
-                        <b>Prob. pioggia</b>
-                        <strong>
-                          {Number.isFinite(n(day.rainProbability))
-                            ? `${Math.round(n(day.rainProbability))}%`
-                            : "—"}
-                        </strong>
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="trendRain">{day.rainRange}</span>
+                    <span className="trendProbability" title="Probabilità oraria massima di precipitazione (≥ 0,2 mm)"><span className="trendTrack"><i style={{width:Number.isFinite(probability) ? `${Math.max(0,Math.min(100,probability))}%` : "0%"}}/></span>{Number.isFinite(probability) ? `${Math.round(probability)}%` : "—"}</span>
+                  </button>;
+                })}
+              </div>;
+            })()}
           </div>
           <div className="dayTabsArrows">
             <button type="button" className="dayTabsArrow" aria-label="Scorri ai giorni precedenti" disabled={forecastTabsPosition.atStart} onClick={() => scrollForecastTabs(-1)}>‹</button>
@@ -4804,10 +4815,6 @@ function ForecastSection() {
           </div>
           <article className="detailedForecastCard" role="tabpanel">
             <div className="detailedForecastHead">
-              <div className="detailedForecastTitleBlock">
-                <strong>Previsione oraria dettagliata</strong>
-                <span>{selectedDay.dateLabel}</span>
-              </div>
               <div className="detailedForecastControls">
                 <div
                   className="forecastResolutionToggle"
@@ -4821,7 +4828,7 @@ function ForecastSection() {
                     className={`resolutionButton ${forecastResolution === "hourly" ? "active" : ""}`}
                     onClick={() => setForecastResolution("hourly")}
                   >
-                    Orarie
+                    Oraria
                   </button>
                   <button
                     type="button"
@@ -4830,14 +4837,9 @@ function ForecastSection() {
                     className={`resolutionButton ${forecastResolution === "trihourly" ? "active" : ""}`}
                     onClick={() => setForecastResolution("trihourly")}
                   >
-                    Triorarie
+                    Trioraria
                   </button>
                 </div>
-                <small>
-                  {forecastResolution === "hourly"
-                    ? "Tutte le ore del giorno"
-                    : "Fasce aggregate di 3 ore"}
-                </small>
               </div>
             </div>
             {!selectedHourly.length ? (
@@ -4847,16 +4849,14 @@ function ForecastSection() {
               <table className="detailedForecastTable">
                 <thead>
                   <tr>
-                    <th>{forecastResolution === "hourly" ? "Ora" : "Fascia"}</th>
+                    <th>Ora</th>
                     <th>Meteo</th>
                     <th>Temp.</th>
-                    <th>Pioggia</th>
-                    <th>Prob.</th>
-                    <th>Vento</th>
-                    <th>Raffica</th>
-                    <th>Umidità</th>
-                    <th>Pressione</th>
-                    <th>Nuvolosità</th>
+                    <th>Pioggia<span className="detailSubheading">Probabilità</span></th>
+                    <th>Vento medio<span className="detailSubheading">Raffica</span></th>
+                    <th className="detailDesktopOnly">Umidità</th>
+                    <th className="detailDesktopOnly">Pressione</th>
+                    <th className="detailDesktopOnly">Nuvolosità</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -4865,15 +4865,15 @@ function ForecastSection() {
                       className={point.past ? "isPast" : ""}
                       key={`detail-${point.time || `${selectedDay.iso}-${index}`}-${forecastResolution}`}
                     >
-                      <td className="detailHour">{point.slotLabel}</td>
-                      <td className="detailWeather">
+                      <td className="detailHour" title={point.slotLabel}>{forecastResolution === "hourly" ? point.slotLabel : `${point.slotLabel?.slice(0, 2)}:00`}</td>
+                      <td className="detailWeather" title={point.weather?.label || "—"}><div className="detailWeatherInner">
                         <span className="detailWeatherIcon">
                           <WeatherForecastIcon
                             kind={point.weather?.kind || "sun"}
                             night={point.night}
                           />
                         </span>
-                        <span>{point.weather?.label || "—"}</span>
+                        <span className="detailWeatherLabel">{point.weather?.label || "—"}</span></div>
                       </td>
                       <td>
                         <strong style={{ color: temperatureTone(point.temperature) }}>
@@ -4882,11 +4882,16 @@ function ForecastSection() {
                             : "—"}
                         </strong>
                       </td>
-                      <td>{formatForecastHourlyRain(point.precipitation)}</td>
                       <td>
-                        {Number.isFinite(n(point.rainProbability))
-                          ? `${Math.round(n(point.rainProbability))}%`
-                          : "—"}
+                        <div>{formatForecastHourlyRain(point.precipitation)}</div>
+                        <div className="detailRainProbability">
+                          {Number.isFinite(n(point.rainProbability)) ? (
+                            <>
+                              <span className="detailProbabilityTrack"><i style={{ width: `${Math.max(0, Math.min(100, n(point.rainProbability)))}%` }} /></span>
+                              <span>{Math.round(n(point.rainProbability))}%</span>
+                            </>
+                          ) : "—"}
+                        </div>
                       </td>
                       <td className="detailWindCell">
                         {Number.isFinite(n(point.windSpeed)) ? (
@@ -4912,23 +4917,19 @@ function ForecastSection() {
                         ) : (
                           "—"
                         )}
+                        <span className="detailGustValue">{Number.isFinite(n(point.windGust)) ? `${Math.round(n(point.windGust))} km/h` : "—"}</span>
                       </td>
-                      <td>
-                        {Number.isFinite(n(point.windGust))
-                          ? `${Math.round(n(point.windGust))} km/h`
-                          : "—"}
-                      </td>
-                      <td>
+                      <td className="detailDesktopOnly">
                         {Number.isFinite(n(point.humidity))
                           ? `${Math.round(n(point.humidity))}%`
                           : "—"}
                       </td>
-                      <td>
+                      <td className="detailDesktopOnly">
                         {Number.isFinite(n(point.pressureMsl))
                           ? `${Math.round(n(point.pressureMsl))} hPa`
                           : "—"}
                       </td>
-                      <td>
+                      <td className="detailDesktopOnly">
                         {Number.isFinite(n(point.cloudCover))
                           ? `${Math.round(n(point.cloudCover))}%`
                           : "—"}
@@ -5149,11 +5150,11 @@ function ForecastSection() {
         }
         .detailedForecastHead {
           position: relative;
-          min-height: 46px;
+          min-height: 0;
           padding: 0 2px 6px;
           display: flex;
           align-items: flex-start;
-          justify-content: flex-end;
+          justify-content: center;
         }
         .detailedForecastTitleBlock {
           position: absolute;
@@ -5224,7 +5225,7 @@ function ForecastSection() {
         }
         .detailedForecastTable {
           width: 100%;
-          min-width: 1050px;
+          min-width: 950px;
           border-collapse: separate;
           border-spacing: 0;
           background: #ffffff;
@@ -5291,6 +5292,9 @@ function ForecastSection() {
         }
         .detailWeather {
           min-width: 210px;
+          display: table-cell;
+        }
+        .detailWeatherInner {
           display: flex;
           align-items: center;
           justify-content: center;
@@ -5404,7 +5408,7 @@ function ForecastSection() {
             min-height: 32px;
           }
           .detailedForecastTable {
-            min-width: 980px;
+            min-width: 900px;
             font-size: 11px;
           }
           .detailedForecastTable th,
@@ -5540,6 +5544,60 @@ function ForecastSection() {
         .forecastHeader { background: #fff; padding: 13px 0 10px; justify-items: start; text-align: left; }
         .forecastHeader h2 { font-size: 23px; font-weight: 750; color: #12243a; letter-spacing: -.025em; }
         @media (max-width: 600px) { .forecastSection { margin: 14px 0 0; } .forecastHeader h2 { font-size: 19px; } }
+        .forecastSection { border:1px solid #e1e8ed; border-radius:20px; overflow:hidden; }
+        .forecastHeader { justify-items:center; text-align:center; padding:16px 8px 10px; }
+        .forecastHeader h2 { font-size:24px; font-weight:750; }
+        .forecastHeader p { font-size:12px; font-weight:500; }
+        .forecastHeader { position:relative; padding:14px 8px; }
+        .forecastUpdate { position:absolute; right:14px; top:8px; font-size:10px; font-weight:500; text-transform:none; }
+        @media(max-width:700px) { .forecastUpdate { display:none; } }
+        .dayTabs { display:block; overflow-x:auto; }
+        .forecastTrend { position:relative; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:#f6f9fb; border-radius:12px; overflow:hidden; }
+        .forecastTrendLines { position:absolute; top:54px; left:0; width:100%; height:92px; pointer-events:none; z-index:1; }
+        .trendDay { display:flex; flex-direction:column; align-items:center; min-width:0; border:0; border-right:1px solid #e4ebef; background:transparent; color:#183e52; font:inherit; padding:5px 3px; cursor:pointer; }
+        .trendDay.active { background:#d7eaf0; box-shadow:inset 0 3px #176477; }
+        .trendDate { font-size:12px; font-weight:650; height:18px; white-space:nowrap; }
+        .trendIcon { height:31px; display:grid; place-items:center; }
+        .trendIcon :global(svg) { width:32px; height:30px; }
+        .trendPlot { height:92px; width:100%; position:relative; }
+        .trendPoint { position:absolute; left:50%; transform:translate(-50%,-50%); z-index:2; color:#c35a20; }
+        .trendPoint.minimum { color:#246eac; }
+        .trendPoint i { display:block; width:6px; height:6px; border-radius:50%; background:currentColor; margin:auto; }
+        .trendPoint b { position:absolute; bottom:9px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:14px; font-weight:700; }
+        .trendPoint.minimum b { bottom:auto; top:9px; }
+        .trendRain { color:#087d87; font-size:12px; font-weight:700; }
+        .trendProbability { display:grid; justify-items:center; gap:4px; width:76%; color:#167b9d; font-size:11px; margin-top:3px; }
+        .trendTrack { display:block; width:100%; height:4px; border-radius:4px; background:#dce7ed; overflow:hidden; }
+        .trendTrack i { display:block; height:100%; background:#329cc4; }
+        @media(max-width:700px) { .forecastHeader h2 { font-size:19px; } .forecastHeader p { font-size:11px; } .forecastTrend { min-width:490px; } .trendDate { font-size:11px; } .trendPoint b { font-size:12px; } .dayTabs { display:block; scroll-snap-type:none; } }
+        .detailedForecastTable th:first-child,.detailedForecastTable td:first-child { width:52px; padding-left:5px; padding-right:5px; white-space:nowrap; }
+        .detailSubheading { display:block; font-size:.82em; font-weight:500; color:#536987; margin-top:2px; }
+        .detailGustValue { display:block; font-size:.85em; color:#536987; margin-top:3px; }
+        .detailRainProbability { min-height:20px; justify-content:center; display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; font-size:.85em; color:#167b9d; }
+        .detailProbabilityTrack { display:block; width:80%; max-width:76px; height:4px; background:#dce7ed; border-radius:4px; overflow:hidden; }
+        .detailProbabilityTrack i { display:block; height:100%; background:#329cc4; }
+        @media(max-width:700px) {
+          .detailedForecastCard { padding:5px 3px; min-width:0; }
+          .detailedForecastTableWrap { max-height:none; overflow:visible; width:100%; min-width:0; }
+          .detailedForecastTable { min-width:0; width:100%; table-layout:fixed; font-size:10px; }
+          .detailedForecastTable th,.detailedForecastTable td { padding:5px 1px; white-space:normal; overflow-wrap:normal; }
+          .detailedForecastTable thead th { font-size:8px; letter-spacing:0; position:static; }
+          .detailedForecastTable tbody td:first-child { position:static; }
+          .detailedForecastTable th:nth-child(1),.detailedForecastTable td:first-child { width:12%; padding-left:1px; padding-right:1px; }
+          .detailedForecastTable th:nth-child(2) { width:15%; }
+          .detailedForecastTable th:nth-child(3) { width:19%; }
+          .detailedForecastTable th:nth-child(4) { width:24%; }
+          .detailedForecastTable th:nth-child(5) { width:30%; }
+          .detailedForecastTable .detailDesktopOnly,.detailWeatherLabel { display:none; }
+          .detailWeather { display:table-cell; min-width:0; }
+          .detailWeatherIcon { width:25px; height:23px; margin:auto; }
+          .detailWindCell { white-space:normal; }
+          .detailWindValue { flex-direction:column; gap:1px; }
+          .detailWindDirection { gap:2px; }
+          .detailGustValue,.detailRainProbability { font-size:9px; }
+          .detailSubheading { font-size:8px; }
+          .detailedForecastTable td strong { font-size:10px; }
+        }
       `}</style>
     </section>
   );
@@ -5831,7 +5889,7 @@ function seriesStats(pairs) {
   };
 }
 function formatSummaryTimestamp(timestamp, mode) {
-  if (!Number.isFinite(Number(timestamp))) return "—";
+  if (timestamp === null || timestamp === undefined || !Number.isFinite(Number(timestamp))) return "—";
   const d = new Date(Number(timestamp));
   const hh = pad2(d.getHours());
   const mm = pad2(d.getMinutes());
@@ -6154,109 +6212,6 @@ function formatSignedDelta(value, unit) {
   if (!Number.isFinite(vv)) return "—";
   const sign = vv > 0 ? "+" : "";
   return `${sign}${vv.toFixed(1)} ${unit}`;
-}
-function deltaTone(value) {
-  const vv = n(value);
-  if (!Number.isFinite(vv) || vv === 0) return "neutral";
-  return vv > 0 ? "positive" : "negative";
-}
-function meanSeriesInWindow(pairs, start, end) {
-  const values = (Array.isArray(pairs) ? pairs : [])
-    .filter((point) => {
-      const timestamp = Number(point?.[0]);
-      const value = n(point?.[1]);
-      return (
-        Number.isFinite(timestamp) &&
-        Number.isFinite(value) &&
-        (!Number.isFinite(start) || timestamp >= start) &&
-        (!Number.isFinite(end) || timestamp <= end)
-      );
-    })
-    .map((point) => n(point?.[1]));
-  return values.length ? avgFinite(values) : null;
-}
-function estimateThermalPercentile({
-  currentData,
-  climatologyData,
-  start,
-  end,
-  field = "temp",
-}) {
-  const observedPairs = Array.isArray(currentData?.[field]) ? currentData[field] : [];
-  const keys = ["P10", "P25", "P75", "P90"];
-  const climateMaps = keys.map((suffix) => new Map(
-    (Array.isArray(climatologyData?.[`${field}${suffix}`])
-      ? climatologyData[`${field}${suffix}`] : [])
-      .map((point) => [Number(point?.[0]), n(point?.[1])])
-      .filter(([timestamp, value]) => Number.isFinite(timestamp) && Number.isFinite(value))
-  ));
-  const aligned = observedPairs.map((point) => {
-    const timestamp = Number(point?.[0]);
-    const value = n(point?.[1]);
-    if (!Number.isFinite(timestamp) || !Number.isFinite(value)) return null;
-    if (Number.isFinite(start) && timestamp < start) return null;
-    if (Number.isFinite(end) && timestamp > end) return null;
-    const climates = climateMaps.map((map) => map.get(timestamp));
-    if (!climates.every(Number.isFinite)) return null;
-    return [value, ...climates];
-  }).filter(Boolean);
-  if (!aligned.length) return null;
-  const observed = avgFinite(aligned.map((row) => row[0]));
-  const [p10, p25, p75, p90] = [1, 2, 3, 4].map((index) =>
-    avgFinite(aligned.map((row) => row[index]))
-  );
-  if (![observed, p10, p25, p75, p90].every(Number.isFinite)) return null;
-  const anchors = [
-    { percentile: 10, value: p10 },
-    { percentile: 25, value: p25 },
-    { percentile: 75, value: p75 },
-    { percentile: 90, value: p90 },
-  ];
-  const interpolate = (lower, upper) => {
-    const span = upper.value - lower.value;
-    if (!Number.isFinite(span) || Math.abs(span) < 0.001) return (lower.percentile + upper.percentile) / 2;
-    return lower.percentile + ((observed - lower.value) / span) * (upper.percentile - lower.percentile);
-  };
-  let percentile;
-  if (observed <= p25) percentile = interpolate(anchors[0], anchors[1]);
-  else if (observed <= p75) percentile = interpolate(anchors[1], anchors[2]);
-  else percentile = interpolate(anchors[2], anchors[3]);
-  return Math.max(0, Math.min(100, percentile));
-}
-function thermalPercentileLabel(percentile) {
-  const value = n(percentile);
-  if (!Number.isFinite(value)) return "";
-  const rank = Math.max(0, Math.min(100, Math.round(value)));
-  if (rank >= 91) return "Eccezionalmente caldo";
-  if (rank >= 71) return "Molto sopra la norma";
-  if (rank >= 56) return "Sopra la norma";
-  if (rank >= 45) return "Nella norma";
-  if (rank >= 30) return "Sotto la norma";
-  if (rank >= 10) return "Molto sotto la norma";
-  return "Eccezionalmente freddo";
-}
-function percentileLabelForParameter(groupKey, percentile) {
-  const value = n(percentile);
-  if (!Number.isFinite(value)) return "";
-  const rank = Math.max(0, Math.min(100, Math.round(value)));
-  if (groupKey === "temp") return thermalPercentileLabel(rank);
-  if (rank >= 10 && rank <= 29) return "Molto sotto la norma";
-  if (rank >= 30 && rank <= 44) return "Sotto la norma";
-  if (rank >= 45 && rank <= 55) return "Nella norma";
-  if (rank >= 56 && rank <= 70) return "Sopra la norma";
-  if (rank >= 71 && rank <= 90) return "Molto sopra la norma";
-  if (rank <= 9) {
-    if (groupKey === "rain") return "Eccezionalmente secco";
-    if (groupKey === "rh") return "Umidità eccezionalmente bassa";
-    if (groupKey === "wind") return "Vento eccezionalmente debole";
-    if (groupKey === "press") return "Pressione eccezionalmente bassa";
-    return "Eccezionalmente sotto la norma";
-  }
-  if (groupKey === "rain") return "Eccezionalmente piovoso";
-  if (groupKey === "rh") return "Umidità eccezionalmente alta";
-  if (groupKey === "wind") return "Vento eccezionalmente forte";
-  if (groupKey === "press") return "Pressione eccezionalmente alta";
-  return "Eccezionalmente sopra la norma";
 }
 function symmetricAxisFromPairs(pairs) {
   const values = seriesValues(pairs).map((point) => Math.abs(point.value));
@@ -7124,8 +7079,7 @@ function SummaryParameterIcon({ type }) {
     </svg>
   );
 }
-function PeriodSummary({ data, mode, selectedGroup, onSelect }) {
-  const groupForKey = { temperature: "temp", humidity: "rh", rain: "rain", wind: "wind", pressure: "press", solar: "solar", uv: "uv" };
+function PeriodSummary({ data, mode, selectedGroup, anomaly }) {
   const activeKey = { temp: "temperature", rh: "humidity", rain: "rain", wind: "wind", press: "pressure", solar: "solar", uv: "uv" }[selectedGroup] || "temperature";
   const items = useMemo(() => {
     if (!data) return [];
@@ -7240,67 +7194,151 @@ function PeriodSummary({ data, mode, selectedGroup, onSelect }) {
       },
     ];
   }, [data, mode]);
-  if (!items.length) return null;
+  const item = items.find((entry) => entry.key === activeKey);
+  if (!item) return null;
+  const main = { label: item.mainLabel, value: item.value, detail: anomaly?.climateMean ? `Media climatica: ${anomaly.climateMean}` : "" };
+  const metrics = ["temperature", "humidity", "pressure"].includes(item.key)
+    ? [item.metrics[0], main, item.metrics[1]]
+    : [main, ...item.metrics];
+  const entries = anomaly ? [...metrics, anomaly] : metrics;
   return (
-    <section className="summarySection" aria-label="Riepilogo del periodo">
-      <div className="summaryGrid">
-        {items.map((item) => (
-          <button type="button" className={`summaryCell ${item.key}${item.key === activeKey ? " activeSummary" : ""}`} key={item.key} aria-pressed={item.key === activeKey} aria-label={`Mostra il grafico: ${item.label}`} onClick={() => onSelect?.(groupForKey[item.key])}>
-            <span className="summaryCore">
-              <span className="summaryLabel"><span className="summaryIcon"><SummaryParameterIcon type={item.key} /></span><span>{item.label}<small>{item.mainLabel}</small></span></span>
-              <span className="summaryValueRow"><strong>{item.value}</strong></span>
-            </span>
-            {item.description ? <span className="summaryDescription">{item.description}</span> : null}
-            {item.metrics.length > 0 && (
-              <span className={`summaryMetrics ${item.metrics.length === 1 ? "oneMetric" : ""}`}>
-                {item.metrics.map((entry) => (
-                  <span className="summaryMetric" key={`${item.key}-${entry.label}`}><span>{entry.label}</span><b>{entry.value}</b>{entry.detail ? <small>{entry.detail}</small> : null}</span>
-                ))}
-              </span>
-            )}
-          </button>
-        ))}
+    <section className="summarySection" aria-label="Statistiche del parametro selezionato">
+      <div className="summaryStrip" style={{ "--metric-count": entries.length }}>
+        {entries.map((entry) => {
+          const kind = entry === anomaly ? "anomaly" : entry.label === "Min" ? "min" : entry.label === "Max" ? "max" : entry.label === "Raffica" || entry.label === "Rateo max" ? "peak" : "main";
+          const tone = entry.color || (kind === "min" ? "#397dbb" : kind === "max" ? "#c96a3b" : kind === "peak" ? "#8063b7" : "#16849a");
+          return <div className={`summaryMetric ${kind}`} key={entry.label} style={{ "--metric-tone": tone }}>
+            <span className="metricIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{kind === "min" ? <path d="M12 4v15m-5-5 5 5 5-5"/> : kind === "max" ? <path d="M12 20V5m-5 5 5-5 5 5"/> : kind === "peak" ? <path d="m13 3-8 11h7l-1 7 8-11h-7z"/> : kind === "anomaly" ? <path d="M3 16l6-6 4 4 8-8m-6 0h6v6"/> : item.key === "rain" ? <path d="M12 3C9 8 5 12 5 16a7 7 0 0 0 14 0c0-4-4-8-7-13Z"/> : <path d="M4 8h16M4 12h16M4 16h16"/>}</svg></span>
+            <div className="metricReading"><span className="metricLabel">{entry.label === "Min" ? "Minima" : entry.label === "Max" ? "Massima" : entry.label === "Raffica" ? "Raffica max" : entry.label}</span><strong>{entry.value}</strong>{entry.detail && entry.detail !== "—" && <small>{entry.detail}</small>}</div>
+          </div>;
+        })}
       </div>
       <style jsx>{`
-        .summarySection { padding: 12px 0 11px; background: transparent; }
-        .summaryGrid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 7px; }
-        .summaryCell { --accent: #52718d; --tint: #e7eef5; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 9px; border: 1px solid #e4ebf1; border-radius: 12px; background: #f6f8fb; color: #193047; text-align: left; font: inherit; cursor: pointer; transition: background .15s, border-color .15s; }
-        .summaryCell:hover { background: #eaf1f5; }
-        .summaryCell.activeSummary { background: linear-gradient(140deg,#16344f,#23576e); color: #fff; border-color: #254f66; box-shadow: 0 4px 12px rgba(27,65,91,.16); }
-        .summaryCell:focus-visible { outline: 2px solid #147d89; outline-offset: 2px; }
-        .summaryCell.temperature { --accent: #ac573a; --tint: #fbe4d9; }
-        .summaryCell.humidity { --accent: #137e83; --tint: #d9efed; }
-        .summaryCell.rain { --accent: #286da9; --tint: #dbeafa; }
-        .summaryCell.wind { --accent: #7058a2; --tint: #e8e2f5; }
-        .summaryCell.pressure { --accent: #3e6e9a; --tint: #dce8f4; }
-        .summaryCell.solar { --accent: #92610b; --tint: #fff0cf; }
-        .summaryCell.uv { --accent: #7455a0; --tint: #ede3f7; }
-        .summaryCore { min-width: 0; display: grid; gap: 6px; width: 100%; }
-        .summaryLabel { min-height: 27px; display: flex; align-items: center; gap: 5px; min-width: 0; color: #314b61; font-size: 11px; font-weight: 650; line-height: 1.1; }
-        .summaryLabel small { display: block; font-size: 9px; font-weight: 450; color: #5c7184; margin-top: 3px; }
-        .summaryIcon { display: inline-flex; align-items: center; justify-content: center; color: var(--accent); background: var(--tint); flex: 0 0 25px; width: 25px; height: 25px; border-radius: 8px; }
-        .summaryIcon :global(svg) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .summaryValueRow { min-width: 0; display: grid; font-variant-numeric: tabular-nums; }
-        .summaryValueRow strong { color: #152e45; font-size: clamp(17px,1.55vw,21px); font-weight: 730; line-height: 1.12; letter-spacing: -.045em; }
-        .summaryMetrics { width: 100%; margin-top: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; padding-top: 7px; border-top: 1px solid #dce4ec; }
-        .summaryMetrics.oneMetric { grid-template-columns: 1fr; }
-        .summaryMetric { min-width: 0; display: grid; align-content: start; gap: 3px; font-variant-numeric: tabular-nums; }
-        .summaryMetric span { color: #536a80; font-size: 10px; line-height: 1.1; }
-        .summaryMetric b { color: var(--accent); font-size: 11px; font-weight: 700; line-height: 1.16; overflow-wrap: anywhere; }
-        .summaryMetric small { color: #63778a; font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; }
-        .summaryCell.activeSummary .summaryLabel, .summaryCell.activeSummary .summaryValueRow strong, .summaryCell.activeSummary .summaryMetric b { color: #fff; }
-        .summaryCell.activeSummary .summaryLabel small, .summaryCell.activeSummary .summaryMetric small, .summaryCell.activeSummary .summaryMetric span { color: #c6dce9; }
-        .summaryCell.activeSummary .summaryMetrics { border-color: rgba(215,237,251,.23); }
-        .summaryDescription { color: #63778a; font-size: 11px; }
-        @media (max-width: 1150px) { .summaryGrid { grid-template-columns: repeat(7,minmax(143px,1fr)); overflow-x: auto; padding: 2px 1px 5px; scrollbar-width: thin; scroll-snap-type: x proximity; } .summaryCell { scroll-snap-align: start; } }
-        @media (max-width: 720px) { .summarySection { padding: 9px 0 8px; } .summaryGrid { grid-template-columns: repeat(7,minmax(142px,1fr)); gap: 5px; } .summaryCell { padding: 8px; } }
+        .summarySection { margin: 3px 4px 0; border-top: 1px solid #e2e8ed; background: #fff; }
+        .summaryStrip { display: grid; grid-template-columns: repeat(var(--metric-count),minmax(0,1fr)); padding: 9px 0 2px; gap: 7px; }
+        .summaryMetric { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 9px 8px; border-radius: 10px; background: #f5f8fa; font-variant-numeric: tabular-nums; }
+        .metricIcon { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: 9px; color: var(--metric-tone); background: #fff; background: color-mix(in srgb,var(--metric-tone) 12%,white); }
+        .metricIcon svg { width: 18px; height: 18px; }
+        .metricReading { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; }
+        .metricLabel { color: #536b7d; font-size: 11px; font-weight: 600; line-height: 1.2; }
+        .summaryMetric strong { color: var(--metric-tone); font-size: 17px; font-weight: 700; line-height: 1.15; }
+        .summaryMetric small { color: #667e90; font-size: 10px; line-height: 1.2; }
+        .summaryMetric.anomaly { background: #f5f8fa; background: color-mix(in srgb,var(--metric-tone) 7%,white); }
+        @media (max-width: 720px) {
+          .summarySection { margin: 2px 3px 0; }
+          .summaryStrip { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 4px 0; gap: 4px; }
+          .summaryMetric { position: relative; justify-content: center; padding: 4px 25px; gap: 0; text-align: center; }
+          .metricReading { align-items: center; text-align: center; gap: 1px; }
+          .metricIcon { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; flex-basis: 20px; border-radius: 6px; }
+          .metricIcon svg { width: 13px; height: 13px; }
+          .metricLabel { font-size: 10px; }
+          .summaryMetric strong { font-size: 14px; }
+          .summaryMetric small { font-size: 9px; }
+          .summaryMetric.anomaly:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
       `}</style>
     </section>
   );
 }
-function ResponsivePeriodEChart({ option, height, chartKey }) {
+function finiteObservationTimes(...series) {
+  return [...new Set(series.flatMap(pairs => seriesValues(pairs).map(point => point.timestamp)))].sort((a, b) => a - b);
+}
+function closestObservationTime(times, timestamp) {
+  if (!times.length || !Number.isFinite(timestamp)) return NaN;
+  let low = 0, high = times.length - 1;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (times[mid] < timestamp) low = mid + 1;
+    else high = mid;
+  }
+  return low > 0 && timestamp - times[low - 1] <= times[low] - timestamp ? times[low - 1] : times[low];
+}
+function attachObservationPointer(chart, times) {
+  const zr = chart.getZr();
+  let visible = false;
+  const hide = () => {
+    if (!visible || chart.isDisposed()) return;
+    visible = false;
+    chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "leave" });
+    chart.dispatchAction({ type: "hideTip" });
+  };
+  const move = event => {
+    if (chart.isDisposed()) return;
+    const x = event.offsetX, y = event.offsetY;
+    if (!times.length || !Number.isFinite(x) || !Number.isFinite(y) || !chart.containPixel({ gridIndex: 0 }, [x, y])) return hide();
+    const lastX = chart.convertToPixel({ xAxisIndex: 0 }, times[times.length - 1]);
+    if (!Number.isFinite(lastX) || x > lastX + 0.5) return hide();
+    const timestamp = chart.convertFromPixel({ xAxisIndex: 0 }, x);
+    const closest = closestObservationTime(times, timestamp);
+    const targetX = chart.convertToPixel({ xAxisIndex: 0 }, closest);
+    if (!Number.isFinite(targetX) || !chart.containPixel({ gridIndex: 0 }, [targetX, y])) return hide();
+    visible = true;
+    chart.dispatchAction({ type: "updateAxisPointer", currTrigger: "mousemove", x: targetX, y });
+  };
+  zr.on("mousemove", move);
+  zr.on("click", move);
+  zr.on("globalout", hide);
+  chart.on("datazoom", hide);
+  chart.on("restore", hide);
+  return () => {
+    if (chart.isDisposed()) return;
+    hide();
+    zr.off("mousemove", move);
+    zr.off("click", move);
+    zr.off("globalout", hide);
+    chart.off("datazoom", hide);
+    chart.off("restore", hide);
+  };
+}
+function ResponsivePeriodEChart({ option, height, chartKey, observationTimes }) {
   const chartRef = useRef(null);
   const shellRef = useRef(null);
+  const exportBusy = useRef(false);
+  const [hoverChart, setHoverChart] = useState(null);
+  const restrictHover = Array.isArray(observationTimes);
+  const displayOption = useMemo(() => {
+    const save = option?.toolbox?.feature?.saveAsImage;
+    if (!save || option.toolbox.feature.restore) return option;
+    const download = async () => {
+      if (exportBusy.current) return;
+      exportBusy.current = true;
+      let host, exportChart;
+      try {
+        const echarts = await import("echarts");
+        host = document.createElement("div");
+        Object.assign(host.style, { position: "fixed", left: "-12000px", top: "0", width: "1100px", height: "540px", background: "#fff", pointerEvents: "none" });
+        document.body.appendChild(host);
+        exportChart = echarts.init(host, null, { renderer: "canvas", width: 1100, height: 540 });
+        const legends = option.legend ? (Array.isArray(option.legend) ? option.legend : [option.legend]) : [];
+        const axes = (value) => {
+          const list = Array.isArray(value) ? value : [value];
+          const result = list.map((axis) => ({ ...axis, nameGap: 44, nameTextStyle: { ...axis.nameTextStyle, fontSize: 13 }, axisLabel: { ...axis.axisLabel, fontSize: 12, margin: 8 } }));
+          return Array.isArray(value) ? result : result[0];
+        };
+        const dual = Array.isArray(option.yAxis) && option.yAxis.length > 1;
+        exportChart.setOption({ ...option, animation: false, backgroundColor: "#ffffff", toolbox: { show: false }, title: { ...option.title, top: 16, textStyle: { ...option.title?.textStyle, fontSize: 22 } }, grid: { ...option.grid, left: 80, right: dual ? 80 : 30, top: 66, bottom: legends.length ? 95 : 45 }, xAxis: axes(option.xAxis), yAxis: axes(option.yAxis), legend: legends.map((legend) => ({ ...legend, type: "plain", left: "center", right: undefined, width: 1000, bottom: 18, itemGap: 20, itemWidth: 18, itemHeight: 10, textStyle: { ...legend.textStyle, fontSize: 13, fontWeight: 500 } })) });
+        const link = document.createElement("a");
+        link.href = exportChart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
+        link.download = `${save.name || "meteo-collinas"}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch (error) {
+        console.error("Esportazione grafico", error);
+        window.alert("Non è stato possibile salvare il grafico. Riprova.");
+      } finally {
+        exportChart?.dispose();
+        host?.remove();
+        exportBusy.current = false;
+      }
+    };
+    return { ...option, toolbox: { ...option.toolbox, top: 0, right: 6, showTitle: false, feature: { myDownload: { show: true, title: "Salva grafico", icon: "path://M12 2 L12 15 M6 9 L12 15 L18 9 M3 15 L3 21 L21 21 L21 15", onclick: download } } } };
+  }, [option]);
+  const interactiveOption = useMemo(() => restrictHover ? { ...displayOption, axisPointer: { ...displayOption.axisPointer, triggerOn: "none" }, tooltip: { ...displayOption.tooltip, triggerOn: "none" } } : displayOption, [displayOption, restrictHover]);
+  useEffect(() => {
+    if (!restrictHover || !hoverChart || hoverChart.isDisposed()) return;
+    return attachObservationPointer(hoverChart, observationTimes);
+  }, [hoverChart, observationTimes, restrictHover, chartKey]);
   useEffect(() => {
     let frame = null;
     const timers = [];
@@ -7361,7 +7399,8 @@ function ResponsivePeriodEChart({ option, height, chartKey }) {
       <ReactECharts
         key={chartKey}
         ref={chartRef}
-        option={option}
+        option={interactiveOption}
+        onChartReady={restrictHover ? setHoverChart : undefined}
         style={{
           height,
           width: "100%",
@@ -7405,6 +7444,7 @@ function ClimatologyChart({
     ],
   );
   const plotAnomalySeries = prepared.series;
+  const anomalyHoverTimes = useMemo(() => finiteObservationTimes(plotAnomalySeries), [plotAnomalySeries]);
   const chartReferenceStart = prepared.start;
   const chartReferenceEnd = prepared.end;
   const validAnomalyCount = useMemo(
@@ -7444,7 +7484,7 @@ function ClimatologyChart({
       animationDurationUpdate: 250,
       title: {
         text: anomalyTitle,
-        subtext: mode === "day" ? "" : chartDateReference,
+        subtext: "",
         left: "center",
         top: isMobile ? 5 : 10,
         itemGap: isMobile ? 3 : 4,
@@ -7460,17 +7500,17 @@ function ClimatologyChart({
           color: "#64748b",
         },
       },
-      toolbox: makeChartToolbox({
+      toolbox: makeArchiveToolbox({
         filename: `meteo-collinas-anomalia-${mode}-${groupKey}`,
         isMobile,
       }),
-      dataZoom: makePeriodDataZoom(),
+      dataZoom: makeArchiveDataZoom(isMobile),
       grid: isMobile
         ? {
-            left: isVeryNarrow ? 41 : 45,
-            right: 11,
-            top: 62,
-            bottom: 62,
+            left: 32,
+            right: 6,
+            top: 58,
+            bottom: 32,
             containLabel: false,
             show: true,
             borderWidth: 0,
@@ -7515,7 +7555,7 @@ function ClimatologyChart({
             params?.[0]?.axisValue ?? params?.[0]?.data?.[0],
           );
           const validPoints = seriesValues(plotAnomalySeries);
-          if (!validPoints.length) return "";
+          if (!validPoints.length || axisTimestamp > validPoints[validPoints.length - 1].timestamp) return "";
           let selectedPoint = validPoints[0];
           if (Number.isFinite(axisTimestamp)) {
             let bestDistance = Infinity;
@@ -7562,7 +7602,7 @@ function ClimatologyChart({
           },
         },
         axisTick: { show: false },
-        splitLine: { show: false },
+        splitLine: { show: true, lineStyle: { color: "rgba(148,163,184,.16)" } },
         axisLabel: {
           hideOverlap: true,
           fontSize: isMobile ? 8 : 11,
@@ -7594,20 +7634,20 @@ function ClimatologyChart({
         max: axis.max,
         interval: axis.interval,
         nameTextStyle: {
-          fontSize: isMobile ? 7.5 : 11,
+          fontSize: isMobile ? 9 : 11,
           fontWeight: 700,
           color: "#64748b",
-          ...(isMobile ? { align: "center" } : {}),
         },
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
-          fontSize: isMobile ? 8 : 11,
+          fontSize: isMobile ? 9 : 11,
+          margin: isMobile ? 4 : 8,
           fontWeight: 650,
           color: "#64748b",
           formatter: (value) => {
             const vv = Number(value);
-            return `${vv > 0 ? "+" : ""}${vv.toFixed(1)}`;
+            return `${vv > 0 ? "+" : ""}${isMobile && Number.isInteger(vv) ? vv : vv.toFixed(1)}`;
           },
         },
         splitLine: {
@@ -7714,6 +7754,7 @@ function ClimatologyChart({
         <ResponsivePeriodEChart
           option={option}
           height={chartHeight}
+          observationTimes={anomalyHoverTimes}
           chartKey={`anomaly-${mode}-${groupKey}-${isMobile ? "mobile" : "desktop"}`}
         />
       )}
@@ -7761,496 +7802,68 @@ function ClimatologyChart({
     </div>
   );
 }
-function AnomalySummaryPanel({
-  mode,
-  groupKey,
-  currentData,
-  climatologyData,
-  currentBounds,
-}) {
-  const referenceLabel = climatologyReferenceLabel(climatologyData);
-  const iconType = anomalyIconType(groupKey);
+function periodAnomalyMetric({ mode, groupKey, currentData, climatologyData, currentBounds }) {
+  if (!currentData || !climatologyData) return null;
   const meta = deltaMetaForGroup(groupKey);
-  const prepared = makePeriodAnomalySeries({
-    currentData,
-    climatologyData,
-    currentBounds,
-    mode,
-    field: meta.field,
-  });
-  const baseStats = deltaStatsFromSeries(prepared.series);
+  const prepared = makePeriodAnomalySeries({ currentData, climatologyData, currentBounds, mode, field: meta.field });
+  const stats = deltaStatsFromSeries(prepared.series);
+  if (!stats.count) return null;
   const lastFiniteValue = (pairs) => {
     const values = seriesValues(pairs);
     return values.length ? n(values[values.length - 1]?.value) : NaN;
   };
-  const observedTotal = groupKey === "rain" ? lastFiniteValue(currentData?.rainCum) : null;
-  const climateTotal = groupKey === "rain" ? lastFiniteValue(climatologyData?.rainCum) : null;
-  const cumulativeAnomaly = Number.isFinite(observedTotal) && Number.isFinite(climateTotal)
+  const observedTotal = groupKey === "rain" ? lastFiniteValue(currentData.rainCum) : NaN;
+  const climateTotal = groupKey === "rain" ? lastFiniteValue(climatologyData.rainCum) : NaN;
+  const value = groupKey === "rain" && Number.isFinite(observedTotal) && Number.isFinite(climateTotal)
     ? observedTotal - climateTotal
-    : null;
-  const stats = groupKey === "rain" && Number.isFinite(cumulativeAnomaly) && baseStats.count
-    ? {
-        ...baseStats,
-        mean: cumulativeAnomaly,
-        min: Math.min(baseStats.min, cumulativeAnomaly),
-        max: Math.max(baseStats.max, cumulativeAnomaly),
-      }
-    : baseStats;
-  if (!stats.count) return null;
-  const scaleMin = Math.min(0, n(stats.min));
-  const scaleMax = Math.max(0, n(stats.max));
-  const scaleRange = scaleMax - scaleMin || 1;
-  const clampPercent = (value) =>
-    Math.max(0, Math.min(100, ((value - scaleMin) / scaleRange) * 100));
-  const zeroPosition = clampPercent(0);
-  const meanPosition = clampPercent(n(stats.mean));
-  const minPosition = clampPercent(n(stats.min));
-  const maxPosition = clampPercent(n(stats.max));
-  const allPositive = n(stats.min) >= 0 && n(stats.max) > 0;
-  const allNegative = n(stats.max) <= 0 && n(stats.min) < 0;
-  const oneSided = allPositive || allNegative;
-  const zeroLabelTooClose =
-    oneSided ||
-    Math.abs(zeroPosition - minPosition) < 14 ||
-    Math.abs(maxPosition - zeroPosition) < 14;
-  const staggerExtremeLabels =
-    oneSided && Math.abs(maxPosition - minPosition) < 22;
-  const labelStyleForPosition = (position) => {
-    const safePosition = Math.max(0, Math.min(100, Number(position) || 0));
-    if (safePosition <= 8) {
-      return {
-        left: `${safePosition}%`,
-        transform: "translateX(0)",
-        justifyItems: "start",
-      };
-    }
-    if (safePosition >= 92) {
-      return {
-        left: `${safePosition}%`,
-        transform: "translateX(-100%)",
-        justifyItems: "end",
-      };
-    }
-    return {
-      left: `${safePosition}%`,
-      transform: "translateX(-50%)",
-      justifyItems: "center",
-    };
+    : stats.mean;
+  if (!Number.isFinite(value)) return null;
+  const observedTimes = new Set(seriesValues(currentData[meta.field]).map(point => point.timestamp));
+  const climateMean = seriesStats((climatologyData[meta.field] || []).filter(point => observedTimes.has(Number(point[0])))).mean;
+  return {
+    climateMean: groupKey !== "rain" && Number.isFinite(climateMean) ? `${fmt(climateMean, 1)}${meta.unit ? " " + meta.unit : ""}` : null,
+    label: groupKey === "rain" ? "Anomalia cumulata" : "Anomalia media",
+    value: formatSignedDelta(value, meta.unit),
+    detail: climatologyReferenceLabel(climatologyData),
+    color: value > 0 ? meta.positiveColor : value < 0 ? meta.negativeColor : "#476579",
   };
-  const above = Math.round(n(stats.abovePercent));
-  const below = Math.round(n(stats.belowPercent));
-  const percentile = groupKey === "rain"
-    ? (() => {
-        const totals = (Array.isArray(climatologyData?.finalTotals)
-          ? climatologyData.finalTotals : [])
-          .map(n)
-          .filter(Number.isFinite);
-        if (!totals.length || !Number.isFinite(observedTotal)) return null;
-        const below = totals.filter((value) => value < observedTotal).length;
-        const equal = totals.filter((value) => value === observedTotal).length;
-        return (100 * (below + 0.5 * equal)) / totals.length;
-      })()
-    : estimateThermalPercentile({
-        currentData,
-        climatologyData,
-        start: prepared.start,
-        end: prepared.end,
-        field: meta.field,
-      });
-  const percentileRounded = Number.isFinite(percentile)
-    ? Math.max(0, Math.min(100, Math.round(percentile)))
-    : null;
-  const percentileText = percentileLabelForParameter(groupKey, percentileRounded);
-  const percentileTone = percentileText === "Nella norma" ? "normal" : percentileRounded < 50 ? "below" : "above";
-  return (
-    <section
-      className={`anomalySummary ${deltaTone(stats.mean)}`}
-      aria-label={`Riepilogo anomalia ${meta.label}`}
-      style={{
-        "--positive": meta.positiveColor,
-        "--negative": meta.negativeColor,
-        "--zero-position": `${zeroPosition}%`,
-        "--mean-position": `${meanPosition}%`,
-        "--min-position": `${minPosition}%`,
-        "--max-position": `${maxPosition}%`,
-        "--above": `${Number.isFinite(above) ? above : 0}%`,
-        "--below": `${Number.isFinite(below) ? below : 0}%`,
-        "--thermal-percentile": `${Number.isFinite(percentileRounded) ? percentileRounded : 50}%`,
-      }}
-    >
-      <div className="anomalyIntro">
-        <span className="anomalyIcon" aria-hidden="true">
-          <SummaryParameterIcon type={iconType} />
-        </span>
-        <div className="anomalyIntroText">
-          <span>Anomalia {meta.label}</span>
-          <strong>{referenceLabel}</strong>
-        </div>
-      </div>
-      <div className="anomalyCenter">
-        <div className="anomalyTiles">
-          <div className="anomalyTile low">
-            <span className="anomalyTileHeading"><i aria-hidden="true" />Scarto minimo</span>
-            <strong>{formatSignedDelta(stats.min, meta.unit)}</strong>
-          </div>
-          <div className="anomalyTile average">
-            <span className="anomalyTileHeading"><i aria-hidden="true" />{groupKey === "rain" ? "Anomalia cumulata" : "Anomalia media"}</span>
-            <strong>{formatSignedDelta(stats.mean, meta.unit)}</strong>
-          </div>
-          <div className="anomalyTile high">
-            <span className="anomalyTileHeading"><i aria-hidden="true" />Scarto massimo</span>
-            <strong>{formatSignedDelta(stats.max, meta.unit)}</strong>
-          </div>
-        </div>
-        <div className="anomalyBarBlock">
-          <div className="scaleTrack" aria-label={`Intervallo delle anomalie da ${formatSignedDelta(stats.min, meta.unit)} a ${formatSignedDelta(stats.max, meta.unit)}`}>
-            <span className="zeroMarker" aria-hidden="true" />
-            <span className="meanMarker" aria-hidden="true" />
-            <span className="minDot" aria-hidden="true" />
-            <span className="maxDot" aria-hidden="true" />
-          </div>
-          <div className="scaleLabels">
-            <div className="minLabel">
-              <strong>{formatSignedDelta(stats.min, meta.unit)}</strong>
-              <span>Scarto minimo</span>
-            </div>
-            {!zeroLabelTooClose ? (
-              <div className="zeroLabel" style={labelStyleForPosition(zeroPosition)}>
-                <strong>0 {meta.unit}</strong>
-                <span>Media climatica</span>
-              </div>
-            ) : null}
-            <div className="maxLabel">
-              <strong>{formatSignedDelta(stats.max, meta.unit)}</strong>
-              <span>Scarto massimo</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      {Number.isFinite(percentileRounded) ? (
-        <div className="thermalPercentile">
-          <div className={`thermalPercentileValue ${percentileTone}`}>
-            <strong>{percentileText}</strong>
-            <span>{percentileRounded}° percentile</span>
-          </div>
-          <div className="thermalPercentileTrack" aria-hidden="true"><i /></div>
-          <div className="thermalPercentileScale" aria-hidden="true">
-            <span>0</span>
-            <span>50</span>
-            <span>100</span>
-          </div>
-        </div>
-      ) : (
-        <div className="anomalyTime">
-          <div className="timeMetric above">
-            <strong>{Number.isFinite(above) ? `${above}%` : "—"}</strong>
-            <span>Tempo sopra climatologia</span>
-            <i><b /></i>
-          </div>
-          <div className="timeMetric below">
-            <strong>{Number.isFinite(below) ? `${below}%` : "—"}</strong>
-            <span>Tempo sotto climatologia</span>
-            <i><b /></i>
-          </div>
-        </div>
-      )}
-      <style jsx>{`
-        .anomalySummary {
-          margin: -6px 20px 14px;
-          padding: 13px 17px;
-          display: grid;
-          grid-template-columns: minmax(275px, 1.05fr) minmax(370px, 2.3fr) minmax(200px, 0.94fr);
-          gap: 20px;
-          align-items: center;
-          min-width: 0;
-          border: 1px solid #dce5ef;
-          border-left: 4px solid var(--positive);
-          border-radius: 17px;
-          background: linear-gradient(180deg, #fff, #fcfdff);
-          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.035);
-        }
-        .anomalySummary.negative { border-left-color: var(--negative); }
-        .anomalyIntro {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-          min-width: 0;
-          min-height: 106px;
-          padding-right: 15px;
-          border-right: 1px solid #e3e9f2;
-        }
-        .anomalyIcon {
-          width: 44px;
-          height: 44px;
-          flex: 0 0 44px;
-          display: grid;
-          place-items: center;
-          border-radius: 13px;
-          background: color-mix(in srgb, var(--positive) 10%, white);
-          color: var(--positive);
-        }
-        .negative .anomalyIcon {
-          background: color-mix(in srgb, var(--negative) 10%, white);
-          color: var(--negative);
-        }
-        .anomalyIcon :global(svg) {
-          width: 24px;
-          height: 24px;
-          fill: none;
-          stroke: currentColor;
-          stroke-width: 1.8;
-          stroke-linecap: round;
-          stroke-linejoin: round;
-        }
-        .anomalyIntroText { display: grid; gap: 5px; min-width: 0; }
-        .anomalyIntroText span {
-          color: #65758e;
-          font-size: 10px;
-          font-weight: 900;
-          line-height: 1.3;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-        }
-        .anomalyIntroText strong {
-          color: #0b2454;
-          font-size: 14px;
-          font-weight: 900;
-          line-height: 1.3;
-          white-space: nowrap;
-        }
-        .anomalyCenter { display: grid; align-content: center; gap: 15px; min-width: 0; }
-        .anomalyTiles {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-          min-width: 0;
-        }
-        .anomalyTile {
-          display: grid;
-          align-content: center;
-          justify-items: center;
-          gap: 6px;
-          min-width: 0;
-          min-height: 60px;
-          padding: 8px 5px;
-          border-radius: 11px;
-          text-align: center;
-        }
-        .anomalyTile.low { background: #eff5ff; color: var(--negative); }
-        .anomalyTile.average { background: #fff0f0; color: var(--positive); }
-        .negative .anomalyTile.average { background: #eff5ff; color: var(--negative); }
-        .anomalyTile.high { background: #fff1f1; color: var(--positive); }
-        .anomalyTileHeading {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          min-width: 0;
-          color: #61728d;
-          font-size: 9px;
-          font-weight: 850;
-          line-height: 1.2;
-          text-transform: uppercase;
-          letter-spacing: 0.025em;
-        }
-        .anomalyTileHeading i {
-          display: inline-block;
-          flex: 0 0 9px;
-          width: 9px;
-          height: 9px;
-          border-radius: 50%;
-          background: currentColor;
-          color: inherit;
-          opacity: 0.85;
-        }
-        .anomalyTile.low .anomalyTileHeading i { background: var(--negative); }
-        .anomalyTile.average .anomalyTileHeading i { background: var(--positive); }
-        .negative .anomalyTile.average .anomalyTileHeading i { background: var(--negative); }
-        .anomalyTile.high .anomalyTileHeading i { background: var(--positive); }
-        .anomalyTile strong {
-          display: block;
-          max-width: 100%;
-          overflow: hidden;
-          font-size: 19px;
-          font-weight: 950;
-          line-height: 1.1;
-          white-space: nowrap;
-          text-overflow: ellipsis;
-        }
-        .anomalyBarBlock { min-width: 0; padding: 2px 5px 0; }
-        .scaleTrack {
-          position: relative;
-          height: 11px;
-          border-radius: 999px;
-          background: linear-gradient(90deg, var(--negative) 0%, #dbeafe var(--zero-position), #fee2e2 var(--zero-position), var(--positive) 100%);
-          box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
-        }
-        .zeroMarker {
-          position: absolute;
-          left: var(--zero-position);
-          top: -8px;
-          z-index: 2;
-          width: 2px;
-          height: 27px;
-          border-radius: 999px;
-          background: #334155;
-          transform: translateX(-50%);
-        }
-        .meanMarker, .minDot, .maxDot {
-          position: absolute;
-          top: 50%;
-          border-radius: 50%;
-          transform: translate(-50%, -50%);
-        }
-        .meanMarker {
-          left: var(--mean-position);
-          z-index: 3;
-          width: 17px;
-          height: 17px;
-          border: 3px solid #fff;
-          background: var(--positive);
-          box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.15);
-        }
-        .negative .meanMarker { background: var(--negative); }
-        .minDot, .maxDot { width: 14px; height: 14px; z-index: 1; }
-        .minDot { left: var(--min-position); border: 2px solid #bfdbfe; background: var(--negative); }
-        .maxDot { left: var(--max-position); border: 2px solid #fecaca; background: var(--positive); }
-        .scaleLabels { position: relative; display: flex; justify-content: space-between; min-height: 30px; margin-top: 9px; }
-        .scaleLabels > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
-        .scaleLabels strong { color: #0f172a; font-size: 12px; font-weight: 950; line-height: 1.1; white-space: nowrap; }
-        .scaleLabels span { color: #718199; font-size: 8px; font-weight: 850; line-height: 1.15; text-transform: uppercase; white-space: nowrap; }
-        .scaleLabels .minLabel { text-align: left; }
-        .scaleLabels .maxLabel { text-align: right; }
-        .scaleLabels .zeroLabel { position: absolute; top: 0; text-align: center; }
-        .thermalPercentile {
-          display: grid;
-          align-content: center;
-          gap: 9px;
-          min-width: 0;
-          min-height: 106px;
-          padding-left: 18px;
-          border-left: 1px solid #e3e9f2;
-        }
-        .thermalPercentileValue { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
-        .thermalPercentileValue strong { color: #0b2454; font-size: 19px; font-weight: 950; line-height: 1.18; }
-        .thermalPercentileValue.below strong { color: var(--negative); }
-        .thermalPercentileValue.above strong { color: var(--positive); }
-        .thermalPercentileValue span {
-          color: #64748b;
-          font-size: 11px;
-          font-weight: 800;
-          line-height: 1.15;
-        }
-        .thermalPercentileTrack {
-          position: relative;
-          height: 8px;
-          border-radius: 999px;
-          background: linear-gradient(90deg, #3b82f6 0%, #bfdbfe 20%, #e2e8f0 50%, #fecaca 80%, #ef4444 100%);
-          box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.2);
-        }
-        .thermalPercentileTrack i {
-          position: absolute;
-          left: var(--thermal-percentile);
-          top: 50%;
-          width: 14px;
-          height: 14px;
-          border: 3px solid #fff;
-          border-radius: 50%;
-          background: #0f172a;
-          box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
-          transform: translate(-50%, -50%);
-        }
-        .thermalPercentileScale { display: flex; justify-content: space-between; color: #94a3b8; font-size: 8px; font-weight: 850; }
-        .anomalyTime {
-          display: grid;
-          align-content: center;
-          gap: 11px;
-          min-width: 0;
-          min-height: 106px;
-          padding-left: 18px;
-          border-left: 1px solid #e3e9f2;
-        }
-        .timeMetric { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 3px 8px; align-items: center; }
-        .timeMetric strong { grid-row: 1 / span 2; font-size: 18px; font-weight: 950; line-height: 1; text-align: right; }
-        .timeMetric span { color: #64748b; font-size: 9px; font-weight: 900; line-height: 1.15; text-transform: uppercase; }
-        .timeMetric i { height: 6px; overflow: hidden; border-radius: 99px; background: #e9eef4; }
-        .timeMetric b { display: block; height: 100%; border-radius: inherit; }
-        .timeMetric.above strong { color: var(--positive); }
-        .timeMetric.above b { width: var(--above); background: var(--positive); }
-        .timeMetric.below strong { color: var(--negative); }
-        .timeMetric.below b { width: var(--below); background: var(--negative); }
-        @media (max-width: 1160px) {
-          .anomalySummary { grid-template-columns: minmax(250px, 1fr) minmax(320px, 2.2fr) minmax(175px, 0.95fr); gap: 12px; padding: 12px; }
-          .anomalyIntro { gap: 8px; padding-right: 8px; }
-          .anomalyIcon { width: 36px; height: 36px; flex-basis: 36px; }
-          .anomalyIntroText strong { font-size: 12px; }
-          .anomalyTile { padding: 7px 4px; }
-          .anomalyTile strong { font-size: 16px; }
-          .anomalyTileHeading { font-size: 8px; }
-          .thermalPercentile, .anomalyTime { padding-left: 11px; }
-          .thermalPercentileValue strong { font-size: 17px; }
-          .thermalPercentileValue span { font-size: 10px; }
-        }
-        @media (max-width: 910px) {
-          .anomalySummary { grid-template-columns: minmax(0, 1fr) 185px; grid-template-areas: "intro percentile" "center center"; gap: 10px 12px; }
-          .anomalyIntro { grid-area: intro; min-height: 0; border-right: 0; padding-right: 0; }
-          .anomalyCenter { grid-area: center; gap: 12px; }
-          .thermalPercentile, .anomalyTime { grid-area: percentile; min-height: 0; }
-        }
-        @media (max-width: 760px) {
-          .anomalySummary { margin: -2px 8px 7px; padding: 8px; border-radius: 12px; grid-template-columns: minmax(0, 1fr) minmax(118px, 0.85fr); grid-template-areas: "intro percentile" "center center"; gap: 7px 8px; align-items: center; }
-          .anomalyIntro { grid-area: intro; gap: 6px; padding-right: 0; min-height: 0; border-right: 0; }
-          .anomalyIcon { width: 26px; height: 26px; flex-basis: 26px; border-radius: 8px; }
-          .anomalyIcon :global(svg) { width: 15px; height: 15px; }
-          .anomalyIntroText { gap: 2px; }
-          .anomalyIntroText span { font-size: 8px; }
-          .anomalyIntroText strong { font-size: 9px; white-space: normal; line-height: 1.15; }
-          .anomalyCenter { grid-area: center; gap: 6px; }
-          .anomalyTiles { gap: 4px; }
-          .anomalyTile { min-height: 35px; gap: 3px; border-radius: 7px; padding: 4px 2px; }
-          .anomalyTileHeading { font-size: 6.3px; gap: 2px; }
-          .anomalyTileHeading i { flex-basis: 5px; width: 5px; height: 5px; }
-          .anomalyTile strong { font-size: 12px; }
-          .anomalyBarBlock { padding: 2px 3px 0; }
-          .scaleTrack { height: 7px; }
-          .zeroMarker { top: -5px; height: 17px; }
-          .meanMarker { width: 12px; height: 12px; border-width: 2px; }
-          .minDot, .maxDot { width: 10px; height: 10px; }
-          .scaleLabels { min-height: 20px; margin-top: 6px; }
-          .scaleLabels strong { font-size: 11px; }
-          .scaleLabels span { font-size: 7px; }
-          .thermalPercentile { grid-area: percentile; display: flex; align-items: center; justify-content: center; min-height: 0; border-left: 1px solid #e3e9f2; border-top: 0; padding: 0 0 0 8px; }
-          .thermalPercentileValue { align-items: center; justify-content: center; text-align: center; }
-          .thermalPercentileValue strong { font-size: 15px; }
-          .thermalPercentileValue span, .thermalPercentileTrack, .thermalPercentileScale { display: none; }
-          .anomalyTime { grid-area: percentile; grid-template-columns: minmax(0, 1fr); border-left: 1px solid #e3e9f2; border-top: 0; padding: 0 0 0 7px; min-height: 0; gap: 6px; }
-          .timeMetric { grid-template-columns: 30px minmax(0, 1fr); gap: 2px 4px; }
-          .timeMetric strong { font-size: 13px; }
-          .timeMetric span { font-size: 6px; }
-        }
-        @media (max-width: 430px) {
-          .anomalyIntroText span { font-size: 7px; }
-          .anomalyIntroText strong { font-size: 8px; }
-          .anomalyTileHeading { font-size: 5.5px; }
-          .anomalyTile strong { font-size: 10.5px; }
-          .scaleLabels strong { font-size: 10px; }
-          .scaleLabels span { font-size: 6.5px; }
-          .thermalPercentileValue strong { font-size: 14px; }
-        }
-      `}</style>
-    </section>
-  );
+}
+function observedTooltipFormatter(mode, entries, climateEntry = null) {
+  const indexEntry = ([name, label, unit, pairs]) => [name, label, unit, new Map(seriesValues(pairs).map(point => [point.timestamp, point.value]))];
+  const indexed = entries.map(indexEntry);
+  const climate = climateEntry ? indexEntry(climateEntry) : null;
+  const lastTimestamp = indexed.reduce((last, entry) => { for (const timestamp of entry[3].keys()) last = Math.max(last, timestamp); return last; }, -Infinity);
+  return (params) => {
+    const list = Array.isArray(params) ? params : params ? [params] : [];
+    const timestamp = n(list[0]?.axisValue ?? list[0]?.data?.[0]);
+    if (!Number.isFinite(timestamp) || timestamp > lastTimestamp) return "";
+    const formatLine = ([name, label, unit, values], isClimate = false) => {
+      const item = list.find(entry => entry?.seriesName === name && n(entry?.data?.[0]) === timestamp);
+      if (!values.has(timestamp)) return null;
+      const value = values.get(timestamp);
+      if (!Number.isFinite(value)) return null;
+      const marker = item?.marker || (isClimate ? '<span style="display:inline-block;margin-right:6px;border-radius:50%;width:9px;height:9px;background:#64748b;"></span>' : "");
+      return `${marker}${label || name}: <b>${unit === "direction" ? degToCardinal8(value) : value.toFixed(1) + (unit ? " " + unit : "")}</b>`;
+    };
+    const lines = indexed.map(entry => formatLine(entry)).filter(Boolean);
+    if (!lines.length) return "";
+    if (climate) {
+      const meanLine = formatLine(climate, true);
+      if (meanLine) lines.push(meanLine);
+    }
+    return [formatSummaryTimestamp(timestamp, mode), ...lines].join("<br/>");
+  };
 }
 function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
   const GROUPS = useMemo(
     () => [
-      { key: "temp", label: "Temperatura" },
-      { key: "rain", label: "Precipitazioni" },
-      { key: "rh", label: "Umidità" },
-      { key: "wind", label: "Vento" },
-      { key: "press", label: "Pressione" },
-      { key: "uv", label: "Indice UV" },
-      { key: "solar", label: "Radiazione solare" },
+      { key: "temp", label: "Temperatura", shortLabel: "Temperatura" },
+      { key: "rh", label: "Umidità", shortLabel: "Umidità" },
+      { key: "rain", label: "Precipitazioni", shortLabel: "Pioggia" },
+      { key: "wind", label: "Vento", shortLabel: "Vento" },
+      { key: "press", label: "Pressione", shortLabel: "Pressione" },
+      { key: "solar", label: "Radiazione solare", shortLabel: "Rad. solare" },
+      { key: "uv", label: "Indice UV", shortLabel: "UV" },
     ],
     [],
   );
@@ -8318,8 +7931,8 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     return "Grafico giornaliero";
   }, [mode]);
   const periodLabel = useMemo(
-    () => formatPeriodLabel(mode, selectedDate),
-    [mode, selectedDate],
+    () => formatPeriodLabel(mode, selectedDate, data),
+    [mode, selectedDate, data],
   );
   const isMobileChart = viewportWidth <= 720;
   const isVeryNarrowChart = viewportWidth <= 430;
@@ -8387,8 +8000,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       );
     };
   }, [latestAvailableDate, mode, selectedDate]);
-  const showRealtimePulse =
-    mode === "day" && selectedDate === latestAvailableDate;
+  const showRealtimePulse = false;
   const fixedClimatologyConfig =
     FIXED_CLIMATOLOGY_CONFIG[groupKey] || null;
   const supportsFixedClimatology =
@@ -8597,29 +8209,25 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     groupKey === "rain"
       ? precipHistoryError
       : climatologyError;
-  const parameterOptions = GROUPS;
+  const anomalyMetric = useMemo(() => supportsClimatology && !activeClimatologyLoading && !activeClimatologyError
+    ? periodAnomalyMetric({ mode, groupKey, currentData: data, climatologyData: activeClimatologyData, currentBounds: bounds })
+    : null, [mode, groupKey, data, activeClimatologyData, bounds, supportsClimatology, activeClimatologyLoading, activeClimatologyError]);
   const option = useMemo(() => {
     if (!data) return null;
     const baseLegend = isMobileChart
       ? {
-          bottom: 4,
+          type: "scroll",
+          bottom: 5,
           left: "center",
+          width: "94%",
           orient: "horizontal",
-          width: isVeryNarrowChart ? 270 : 295,
-          itemGap: 6,
-          itemWidth: 11,
-          itemHeight: 5,
-          formatter: (name) => {
-            if (name === "20°–70° percentile") return "P20–P70";
-            if (name === "10°–90° percentile") return "P10–P90";
-            if (name === "Media climatica 1991–2020") return "Media climatica";
-            return name;
-          },
-          textStyle: {
-            fontSize: 7.7,
-            fontWeight: 750,
-            color: "#475569",
-          },
+          itemGap: 9,
+          itemWidth: 12,
+          itemHeight: 7,
+          pageIconSize: 11,
+          pageButtonGap: 5,
+          pageTextStyle: { fontSize: 10, color: "#64748b" },
+          textStyle: { fontSize: 10, fontWeight: 500, color: "#475569" },
         }
       : {
           bottom: 10,
@@ -8628,11 +8236,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
           itemGap: 18,
           itemWidth: 18,
           itemHeight: 9,
-          textStyle: {
-            fontSize: 11.5,
-            fontWeight: 750,
-            color: "#475569",
-          },
+          textStyle: { fontSize: 11.5, fontWeight: 750, color: "#475569" },
         };
     const desktopGridBase = {
       left: 68,
@@ -8645,22 +8249,20 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     };
     // Tutti i parametri usano la stessa area grafica:
     // stessa altezza, stessi margini e stessa posizione su mobile.
+    const dualAxis = groupKey === "rain" || groupKey === "wind";
     const mobileStandardGrid = {
-      left: isVeryNarrowChart ? 41 : 45,
-      right: 11,
-      top: 53,
-      bottom: 71,
+      left: groupKey === "press" ? 34 : 29,
+      right: dualAxis ? 29 : 6,
+      top: 58,
+      bottom: 49,
       containLabel: false,
     };
-    const gridNoLegend = isMobileChart
-      ? mobileStandardGrid
-      : desktopGridBase;
-    const gridWithLegend = isMobileChart
-      ? mobileStandardGrid
-      : desktopGridBase;
-    const toolboxZoom = makeChartToolbox({
+    const gridNoLegend = isMobileChart ? { ...mobileStandardGrid, bottom: 29 } : desktopGridBase;
+    const gridWithLegend = isMobileChart ? mobileStandardGrid : desktopGridBase;
+    const toolboxZoom = makeArchiveToolbox({
       filename: `meteo-collinas-${mode}-${groupKey}`,
       isMobile: isMobileChart,
+      yAxisCount: dualAxis ? 2 : 1,
     });
     const rollingEnd = n(data?.latestTimestamp);
     const rollingStart = n(data?.windowStartTimestamp);
@@ -8680,12 +8282,12 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     );
     const chartTitle = (text) => ({
       text,
-      subtext: mode === "day" ? "" : chartDateReference,
+      subtext: "",
       left: "center",
       top: isMobileChart ? 5 : 10,
       itemGap: isMobileChart ? 3 : 4,
       textStyle: {
-        fontSize: isVeryNarrowChart ? 12.5 : isMobileChart ? 13.5 : 18,
+        fontSize: isVeryNarrowChart ? 12 : isMobileChart ? 13 : 18,
         fontWeight: 700,
         lineHeight: isMobileChart ? 20 : 22,
         color: "#17364b",
@@ -8715,7 +8317,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         lineStyle: { color: "#cbd5e1", width: 1 },
       },
       axisTick: { show: false },
-      splitLine: { show: false },
+      splitLine: { show: true, lineStyle: { color: "rgba(148,163,184,.16)" } },
       axisLabel: {
         hideOverlap: true,
         fontSize: isMobileChart ? 8 : 11,
@@ -8782,18 +8384,18 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       nameRotate: isMobileChart ? 0 : 90,
       nameGap: isMobileChart ? 10 : 42,
       nameTextStyle: {
-        fontSize: isMobileChart ? 7.5 : 11,
+        fontSize: isMobileChart ? 9 : 11,
         fontWeight: 700,
         color: "#64748b",
-        ...(isMobileChart ? { align: "center" } : {}),
       },
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        fontSize: isMobileChart ? 8 : 11,
+        fontSize: isMobileChart ? 9 : 11,
+        margin: isMobileChart ? 4 : 8,
         fontWeight: 650,
         color: "#64748b",
-        formatter: (value) => Number(value).toFixed(1),
+        formatter: (value) => isMobileChart && Number.isInteger(Number(value)) ? String(value) : Number(value).toFixed(1),
       },
       splitLine: {
         show: true,
@@ -8814,18 +8416,18 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       nameRotate: isMobileChart ? 0 : -90,
       nameGap: isMobileChart ? 10 : 42,
       nameTextStyle: {
-        fontSize: isMobileChart ? 7.5 : 11,
+        fontSize: isMobileChart ? 9 : 11,
         fontWeight: 700,
         color: "#64748b",
-        ...(isMobileChart ? { align: "center" } : {}),
       },
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        fontSize: isMobileChart ? 8 : 11,
+        fontSize: isMobileChart ? 9 : 11,
+        margin: isMobileChart ? 4 : 8,
         fontWeight: 650,
         color: "#64748b",
-        formatter: (value) => Number(value).toFixed(1),
+        formatter: (value) => isMobileChart && Number.isInteger(Number(value)) ? String(value) : Number(value).toFixed(1),
       },
       splitLine: { show: false },
       splitNumber: 6,
@@ -8841,7 +8443,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       animationDuration: 250,
       animationDurationUpdate: 250,
       toolbox: toolboxZoom,
-      dataZoom: isMobileChart ? [] : makePeriodDataZoom(),
+      dataZoom: makeArchiveDataZoom(isMobileChart, dualAxis ? 2 : 1),
       xAxis,
     };
     if (groupKey === "temp") {
@@ -8908,70 +8510,17 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             data.temp,
             data.latestTimestamp,
             0,
-            "Temperatura osservata",
+            "Temperatura",
           )
         : null;
       const meanLegendLabel = "Media climatica 1991–2020";
       const band50LegendLabel = "20°–70° percentile";
       const band80LegendLabel = "10°–90° percentile";
-      const tempLegend = isMobileChart
-        ? [
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 29,
-              width: isVeryNarrowChart ? 290 : 312,
-              itemGap: 7,
-              itemWidth: 12,
-              itemHeight: 6,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 7.8,
-              },
-              formatter: (name) => {
-                if (name === "Temperatura osservata") return "Temperatura";
-                if (name === meanLegendLabel) return "Media";
-                return name;
-              },
-              data: [
-                "Temperatura osservata",
-                ...(climateMeanAvailable ? [meanLegendLabel] : []),
-              ],
-            },
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 8,
-              width: isVeryNarrowChart ? 290 : 312,
-              itemGap: 7,
-              itemWidth: 12,
-              itemHeight: 6,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 7.8,
-              },
-              formatter: (name) => {
-                if (name === band50LegendLabel) return "P20–P70";
-                if (name === band80LegendLabel) return "P10–P90";
-                return name;
-              },
-              data: [
-                ...(climateBand50Available
-                  ? [{ name: band50LegendLabel, icon: "roundRect" }]
-                  : []),
-                ...(climateBand80Available
-                  ? [{ name: band80LegendLabel, icon: "roundRect" }]
-                  : []),
-              ],
-            },
-          ]
-        : {
+      const tempLegend = {
             ...baseLegend,
-            itemGap: 18,
+            itemGap: isMobileChart ? 5 : 18,
             data: [
-              "Temperatura osservata",
+              "Temperatura",
               ...(climateMeanAvailable ? [meanLegendLabel] : []),
               ...(climateBand50Available
                 ? [{ name: band50LegendLabel, icon: "roundRect" }]
@@ -8988,82 +8537,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         ...common,
         title: chartTitle("Temperatura"),
         grid: tempGrid,
-        tooltip: {
-          ...tooltipCommon,
-          formatter: (params) => {
-            const validParams = (Array.isArray(params) ? params : []).filter(
-              (item) => {
-                const name = String(item?.seriesName || "");
-                return (
-                  !name.startsWith("__") &&
-                  name !== band50LegendLabel &&
-                  name !== band80LegendLabel &&
-                  Number.isFinite(n(item?.data?.[1]))
-                );
-              },
-            );
-            const timestamp = Number(
-              (Array.isArray(params) ? params : [])
-                .map((item) => Number(item?.data?.[0]))
-                .find(Number.isFinite),
-            );
-            if (!validParams.length && !Number.isFinite(timestamp)) return "";
-            const time = Number.isFinite(timestamp)
-              ? formatSummaryTimestamp(timestamp, mode)
-              : "";
-            const lines = time ? [time] : [];
-            const findParam = (seriesName) =>
-              validParams.find(
-                (item) => item?.seriesName === seriesName,
-              );
-            // Ordine intenzionale del tooltip:
-            // 1. dato osservato
-            // 2. riferimento climatico
-            // 3. fasce climatiche
-            const observedItem = findParam("Temperatura osservata");
-            const meanItem = findParam(meanLegendLabel);
-            for (const item of [observedItem, meanItem]) {
-              if (!item) continue;
-              const value = n(item?.data?.[1]);
-              if (!Number.isFinite(value)) continue;
-              lines.push(
-                `${item.marker}${item.seriesName}: ${value.toFixed(1)} °C`,
-              );
-            }
-            const findBandValues = (lowerPairs, upperPairs) => {
-              if (!Number.isFinite(timestamp)) return null;
-              const index = lowerPairs.findIndex(
-                (point) => Number(point?.[0]) === timestamp,
-              );
-              if (index < 0) return null;
-              const lower = n(lowerPairs?.[index]?.[1]);
-              const upper = n(upperPairs?.[index]?.[1]);
-              if (!Number.isFinite(lower) || !Number.isFinite(upper)) {
-                return null;
-              }
-              return { lower, upper };
-            };
-            if (climateBand50Available) {
-              const band = findBandValues(climateP25, climateP75);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(71,85,105,.28);"></span>` +
-                    `20°–70° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)} °C`,
-                );
-              }
-            }
-            if (climateBand80Available) {
-              const band = findBandValues(climateP10, climateP90);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(148,163,184,.18);"></span>` +
-                    `10°–90° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)} °C`,
-                );
-              }
-            }
-            return lines.join("<br/>");
-          },
-        },
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Temperatura", "Temperatura", "°C", data.temp]], climateMeanAvailable ? [meanLegendLabel, "Media 1991–2020", "°C", climateMean] : null) },
         legend: tempLegend,
         yAxis: leftAxis("°C", {
           min: axis.min,
@@ -9172,7 +8646,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               ]
             : []),
           {
-            name: "Temperatura osservata",
+            name: "Temperatura",
             type: "line",
             data: chartPairs(data.temp),
             showSymbol: false,
@@ -9285,12 +8759,12 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             data.rainCum,
             data.latestTimestamp,
             1,
-            "Cumulata osservata (mm)",
+            "Cumulata (mm)",
           )
         : null;
       const legendData = [
         rainStepLabel,
-        "Cumulata osservata (mm)",
+        "Cumulata (mm)",
         ...(climateMeanAvailable
           ? [meanLegendLabel]
           : []),
@@ -9301,37 +8775,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
           ? [band80LegendLabel]
           : []),
       ];
-      const rainLegend = isMobileChart
-        ? {
-            ...baseLegend,
-            bottom: 7,
-            width: isVeryNarrowChart ? 318 : 348,
-            itemGap: 7,
-            itemWidth: 12,
-            itemHeight: 6,
-            textStyle: {
-              ...baseLegend.textStyle,
-              fontSize: isVeryNarrowChart ? 7.6 : 8,
-            },
-            formatter: (name) => {
-              if (name === rainStepLabel) {
-                return mode === "month"
-                  ? "Pioggia oraria"
-                  : "Pioggia 15 min";
-              }
-              if (name === "Cumulata osservata (mm)") {
-                return "Cumulata";
-              }
-              if (name === meanLegendLabel) {
-                return "Media 1991–2020";
-              }
-              if (name === band50LegendLabel) return "P20–P70";
-              if (name === band80LegendLabel) return "P10–P90";
-              return name;
-            },
-            data: legendData,
-          }
-        : {
+      const rainLegend = {
             ...baseLegend,
             data: legendData,
           };
@@ -9339,90 +8783,11 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         ...common,
         title: chartTitle("Precipitazioni"),
         grid: gridWithLegend,
-        tooltip: {
-          ...tooltipCommon,
-          formatter: (params) => {
-            const validParams = (Array.isArray(params) ? params : [])
-              .filter(
-                (item) =>
-                  Number.isFinite(n(item?.data?.[1])) &&
-                  !String(item?.seriesName || "").startsWith("__"),
-              );
-            if (!validParams.length) return "";
-            const timestamp =
-              Number(validParams[0]?.data?.[0]);
-            const time = Number.isFinite(timestamp)
-              ? formatSummaryTimestamp(timestamp, mode)
-              : "";
-            const lines = time ? [time] : [];
-            const findParam = (seriesName) =>
-              validParams.find(
-                (item) => item?.seriesName === seriesName,
-              );
-            // Prima sempre i dati realmente rilevati.
-            const observedStepItem = findParam(rainStepLabel);
-            const observedCumItem = findParam(
-              "Cumulata osservata (mm)",
-            );
-            const climateMeanItem = findParam(
-              meanLegendLabel,
-            );
-            for (const item of [
-              observedStepItem,
-              observedCumItem,
-              climateMeanItem,
-            ]) {
-              if (!item) continue;
-              const value = n(item?.data?.[1]);
-              if (!Number.isFinite(value)) continue;
-              lines.push(
-                `${item.marker}${item.seriesName}: ${value.toFixed(1)} mm`,
-              );
-            }
-            // Nel giornaliero nessun dato climatologico:
-            // la climatologia disponibile è giornaliera, non intragiornaliera.
-            if (mode !== "day" && Number.isFinite(timestamp)) {
-              const findValue = (pairs) => {
-                const point = (Array.isArray(pairs) ? pairs : [])
-                  .find(
-                    (candidate) =>
-                      Number(candidate?.[0]) === timestamp,
-                  );
-                const value = n(point?.[1]);
-                return Number.isFinite(value) ? value : null;
-              };
-              const p20 = findValue(climateP20);
-              const p70 = findValue(climateP70);
-              const p10 = findValue(climateP10);
-              const p90 = findValue(climateP90);
-              if (
-                climateBand50Available &&
-                Number.isFinite(p20) &&
-                Number.isFinite(p70)
-              ) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(71,85,105,.28);"></span>` +
-                    `20°–70° percentile: ${p20.toFixed(1)}–${p70.toFixed(1)} mm`,
-                );
-              }
-              if (
-                climateBand80Available &&
-                Number.isFinite(p10) &&
-                Number.isFinite(p90)
-              ) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(148,163,184,.18);"></span>` +
-                    `10°–90° percentile: ${p10.toFixed(1)}–${p90.toFixed(1)} mm`,
-                );
-              }
-            }
-            return lines.join("<br/>");
-          },
-        },
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [[rainStepLabel, mode === "month" ? "Pioggia oraria" : "Pioggia 15 min", "mm", data.rainH], ["Cumulata (mm)", "Cumulata", "mm", data.rainCum]], climateMeanAvailable ? [meanLegendLabel, "Media 1991–2020", "mm", climateMean] : null) },
         legend: rainLegend,
         yAxis: [
           leftAxis(rainAxisLabel),
-          rightAxis("mm cum."),
+          rightAxis("mm"),
         ],
         series: [
           {
@@ -9582,7 +8947,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               ]
             : []),
           {
-            name: "Cumulata osservata (mm)",
+            name: "Cumulata (mm)",
             type: "line",
             data: chartPairs(data.rainCum),
             yAxisIndex: 1,
@@ -9620,62 +8985,14 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             data.rh,
             data.latestTimestamp,
             0,
-            "Umidità osservata",
+            "Umidità",
           )
         : null;
-      const humidityLegend = isMobileChart
-        ? [
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 29,
-              width: isVeryNarrowChart ? 290 : 312,
-              itemGap: 7,
-              itemWidth: 12,
-              itemHeight: 6,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 7.8,
-              },
-              formatter: (name) => {
-                if (name === "Umidità osservata") return "Umidità";
-                if (name === meanLegendLabel) return "Media";
-                return name;
-              },
-              data: [
-                "Umidità osservata",
-                ...(climate.meanAvailable ? [meanLegendLabel] : []),
-              ],
-            },
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 8,
-              width: isVeryNarrowChart ? 290 : 312,
-              itemGap: 7,
-              itemWidth: 12,
-              itemHeight: 6,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 7.8,
-              },
-              data: [
-                ...(climate.band50Available
-                  ? [{ name: band50LegendLabel, icon: "roundRect" }]
-                  : []),
-                ...(climate.band80Available
-                  ? [{ name: band80LegendLabel, icon: "roundRect" }]
-                  : []),
-              ],
-            },
-          ]
-        : {
+      const humidityLegend = {
             ...baseLegend,
-            itemGap: 18,
+            itemGap: isMobileChart ? 5 : 18,
             data: [
-              "Umidità osservata",
+              "Umidità",
               ...(climate.meanAvailable ? [meanLegendLabel] : []),
               ...(climate.band50Available
                 ? [{ name: band50LegendLabel, icon: "roundRect" }]
@@ -9692,76 +9009,9 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         ...common,
         title: chartTitle("Umidità"),
         grid: humidityGrid,
-        tooltip: {
-          ...tooltipCommon,
-          formatter: (params) => {
-            const allParams = Array.isArray(params) ? params : [];
-            const timestamp = Number(
-              allParams
-                .map((item) => Number(item?.data?.[0]))
-                .find(Number.isFinite),
-            );
-            if (!Number.isFinite(timestamp)) return "";
-            const time = formatSummaryTimestamp(timestamp, mode);
-            const lines = time ? [time] : [];
-            const findValue = (seriesName) => {
-              const item = allParams.find(
-                (candidate) =>
-                  candidate?.seriesName === seriesName &&
-                  Number.isFinite(n(candidate?.data?.[1])),
-              );
-              if (!item) return null;
-              return {
-                marker: item.marker,
-                value: n(item.data[1]),
-              };
-            };
-            const observed = findValue("Umidità osservata");
-            const mean = findValue(meanLegendLabel);
-            if (observed) {
-              lines.push(
-                `${observed.marker}Umidità osservata: ${observed.value.toFixed(1)}%`,
-              );
-            }
-            if (mean) {
-              lines.push(
-                `${mean.marker}Media climatica 1991–2020: ${mean.value.toFixed(1)}%`,
-              );
-            }
-            const bandAt = (lowerPairs, upperPairs) => {
-              const index = lowerPairs.findIndex(
-                (point) => Number(point?.[0]) === timestamp,
-              );
-              if (index < 0) return null;
-              const lower = n(lowerPairs?.[index]?.[1]);
-              const upper = n(upperPairs?.[index]?.[1]);
-              return Number.isFinite(lower) && Number.isFinite(upper)
-                ? { lower, upper }
-                : null;
-            };
-            if (climate.band50Available) {
-              const band = bandAt(climate.p25, climate.p75);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(71,85,105,.28);"></span>` +
-                    `20°–70° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)}%`,
-                );
-              }
-            }
-            if (climate.band80Available) {
-              const band = bandAt(climate.p10, climate.p90);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(148,163,184,.18);"></span>` +
-                    `10°–90° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)}%`,
-                );
-              }
-            }
-            return lines.join("<br/>");
-          },
-        },
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Umidità", "Umidità", "%", data.rh]], climate.meanAvailable ? [meanLegendLabel, "Media 1991–2020", "%", climate.mean] : null) },
         legend: humidityLegend,
-        yAxis: leftAxis("% RH", { min: 0, max: 100 }),
+        yAxis: leftAxis("% RH", humidityAxisFromPairs(data.rh, climate.mean, climate.p10, climate.p25, climate.p75, climate.p90)),
         series: [
           ...fixedClimateBandSeries({
             climate,
@@ -9792,7 +9042,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               ]
             : []),
           {
-            name: "Umidità osservata",
+            name: "Umidità",
             type: "line",
             data: chartPairs(data.rh),
             showSymbol: false,
@@ -9843,61 +9093,9 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             "Direzione",
           )
         : null;
-      const windLegend = isMobileChart
-        ? [
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 29,
-              width: isVeryNarrowChart ? 326 : 352,
-              itemGap: 8,
-              itemWidth: 12,
-              itemHeight: 7,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 8,
-              },
-              formatter: (name) => {
-                if (name === "Vento medio (km/h)") return "Vento";
-                if (name === "Raffiche (km/h)") return "Raffiche";
-                if (name === "Direzione") return "Dir.";
-                if (name === meanLegendLabel) return "Media";
-                return name;
-              },
-              data: [
-                "Vento medio (km/h)",
-                "Raffiche (km/h)",
-                "Direzione",
-                ...(climate.meanAvailable ? [meanLegendLabel] : []),
-              ],
-            },
-            {
-              ...baseLegend,
-              left: "center",
-              right: "auto",
-              bottom: 8,
-              width: isVeryNarrowChart ? 290 : 312,
-              itemGap: 7,
-              itemWidth: 12,
-              itemHeight: 6,
-              textStyle: {
-                ...baseLegend.textStyle,
-                fontSize: isVeryNarrowChart ? 7.4 : 7.8,
-              },
-              data: [
-                ...(climate.band50Available
-                  ? [{ name: band50LegendLabel, icon: "roundRect" }]
-                  : []),
-                ...(climate.band80Available
-                  ? [{ name: band80LegendLabel, icon: "roundRect" }]
-                  : []),
-              ],
-            },
-          ]
-        : {
+      const windLegend = {
             ...baseLegend,
-            itemGap: 15,
+            itemGap: isMobileChart ? 5 : 15,
             data: [
               "Vento medio (km/h)",
               "Raffiche (km/h)",
@@ -9922,89 +9120,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             : "Vento medio, raffiche e direzione",
         ),
         grid: windGrid,
-        tooltip: {
-          trigger: "axis",
-          triggerOn: "mousemove|click",
-          confine: true,
-          axisPointer: hoverAxisPointer,
-          formatter: (params) => {
-            const allParams = Array.isArray(params) ? params : [];
-            const timestamp = Number(
-              allParams
-                .map((item) => Number(item?.data?.[0]))
-                .find(Number.isFinite),
-            );
-            if (!Number.isFinite(timestamp)) return "";
-            const time = formatSummaryTimestamp(timestamp, mode);
-            const lines = time ? [time] : [];
-            const findValue = (seriesName) => {
-              const item = allParams.find(
-                (candidate) =>
-                  candidate?.seriesName === seriesName &&
-                  Number.isFinite(n(candidate?.data?.[1])),
-              );
-              if (!item) return null;
-              return {
-                marker: item.marker,
-                value: n(item.data[1]),
-              };
-            };
-            const observedWind = findValue("Vento medio (km/h)");
-            const gust = findValue("Raffiche (km/h)");
-            const direction = findValue("Direzione");
-            const mean = findValue(meanLegendLabel);
-            if (observedWind) {
-              lines.push(
-                `${observedWind.marker}Vento medio osservato: ${observedWind.value.toFixed(1)} km/h`,
-              );
-            }
-            if (gust) {
-              lines.push(
-                `${gust.marker}Raffiche: ${gust.value.toFixed(1)} km/h`,
-              );
-            }
-            if (direction) {
-              lines.push(
-                `${direction.marker}Direzione: ${degToCardinal8(direction.value)}`,
-              );
-            }
-            if (mean) {
-              lines.push(
-                `${mean.marker}Media climatica 1991–2020: ${mean.value.toFixed(1)} km/h`,
-              );
-            }
-            const bandAt = (lowerPairs, upperPairs) => {
-              const index = lowerPairs.findIndex(
-                (point) => Number(point?.[0]) === timestamp,
-              );
-              if (index < 0) return null;
-              const lower = n(lowerPairs?.[index]?.[1]);
-              const upper = n(upperPairs?.[index]?.[1]);
-              return Number.isFinite(lower) && Number.isFinite(upper)
-                ? { lower, upper }
-                : null;
-            };
-            if (climate.band50Available) {
-              const band = bandAt(climate.p25, climate.p75);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(71,85,105,.28);"></span>` +
-                    `20°–70° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)} km/h`,
-                );
-              }
-            }
-            if (climate.band80Available) {
-              const band = bandAt(climate.p10, climate.p90);
-              if (band) {
-                lines.push(
-                  `<span style="display:inline-block;margin-right:6px;border-radius:2px;width:10px;height:7px;background:rgba(148,163,184,.18);"></span>` +
-                    `10°–90° percentile: ${band.lower.toFixed(1)}–${band.upper.toFixed(1)} km/h`,
-                );
-              }
-            }
-            return lines.join("<br/>");
-          },
-        },
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Vento medio (km/h)", "Vento medio", "km/h", data.wind], ["Raffiche (km/h)", "Raffiche", "km/h", data.gust], ["Direzione", "Direzione", "direction", data.dirMean]], climate.meanAvailable ? [meanLegendLabel, "Media 1991–2020", "km/h", climate.mean] : null) },
         legend: windLegend,
         yAxis: [
           leftAxis("km/h"),
@@ -10014,7 +9130,8 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             max: 360,
             interval: 45,
             axisLabel: {
-              fontSize: isMobileChart ? 10 : 12,
+              fontSize: isMobileChart ? 9 : 12,
+              margin: isMobileChart ? 4 : 8,
               formatter: (value) => degToCardinal8(value),
             },
           },
@@ -10111,20 +9228,20 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         6,
       );
       const legendData = [
-        "Pressione osservata (hPa)",
+        "Pressione (hPa)",
         ...(climate.meanAvailable ? [meanLabel] : []),
         ...(climate.band50Available ? [band50Label] : []),
         ...(climate.band80Available ? [band80Label] : []),
       ];
       const pulse = showRealtimePulse
-        ? makeRealtimePulseSeries(data.press, data.latestTimestamp, 0, "Pressione osservata (hPa)")
+        ? makeRealtimePulseSeries(data.press, data.latestTimestamp, 0, "Pressione (hPa)")
         : null;
       return {
         ...common,
         title: chartTitle("Pressione"),
         grid: climate.meanAvailable ? gridWithLegend : gridNoLegend,
         legend: climate.meanAvailable ? { ...baseLegend, data: legendData } : undefined,
-        tooltip: tooltipCommon,
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Pressione (hPa)", "Pressione", "hPa", data.press]], climate.meanAvailable ? [meanLabel, "Media 1991–2020", "hPa", climate.mean] : null) },
         yAxis: leftAxis("hPa", {
           min: axis.min,
           max: axis.max,
@@ -10153,7 +9270,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               }]
             : []),
           {
-            name: "Pressione osservata (hPa)",
+            name: "Pressione (hPa)",
             type: "line",
             data: chartPairs(data.press),
             showSymbol: false,
@@ -10183,7 +9300,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
         ...common,
         title: chartTitle("Indice UV"),
         grid: gridNoLegend,
-        tooltip: tooltipCommon,
+        tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Indice UV", "Indice UV", "", data.uv]]) },
         yAxis: leftAxis("UV", { min: 0 }),
         series: [
           {
@@ -10215,7 +9332,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       ...common,
       title: chartTitle("Radiazione solare"),
       grid: gridNoLegend,
-      tooltip: tooltipCommon,
+      tooltip: { ...tooltipCommon, formatter: observedTooltipFormatter(mode, [["Radiazione solare (W/m²)", "Radiazione solare", "W/m²", data.solar]]) },
       yAxis: leftAxis("W/m²", { min: 0 }),
       series: [
         {
@@ -10246,34 +9363,36 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     rainClimatologyData,
     showRealtimePulse,
   ]);
-  // Altezza identica per qualunque parametro selezionato.
-  const chartHeight = isMobileChart
-    ? (isVeryNarrowChart ? 252 : 258)
-    : 345;
+  const observationTimes = useMemo(() => {
+    const fields = { temp: ["temp"], rh: ["rh"], rain: ["rainH", "rainCum"], wind: ["wind", "gust", "dirMean"], press: ["press"], solar: ["solar"], uv: ["uv"] };
+    return finiteObservationTimes(...(fields[groupKey] || []).map(field => data?.[field]));
+  }, [data, groupKey]);
+  const chartHeight = isMobileChart ? (isVeryNarrowChart ? 300 : 320) : 365;
   return (
     <div className="periodCard" aria-label={periodTitle}>
-      <div className="dataHeader">
-        <div className="dataHeading"><h2>Archivio</h2><span className="archiveSource">{periodLabel}</span></div>
-        <div className="dateNavigator">
-          <div className="navControl navControlLeft">
-            <CustomSelect value={mode} options={PERIODS} onChange={changeMode} ariaLabel="Seleziona il periodo dei dati" variant="light" />
-          </div>
-          {(loading || err || !data) && <div className="navControl navControlFallback"><CustomSelect value={groupKey} options={parameterOptions} onChange={setGroupKey} ariaLabel="Seleziona parametro" variant="light" /></div>}
+      <section className="chartPanel" aria-label={chartView === "anomaly" ? "Anomalia climatica" : "Andamento del periodo"}>
+        <div className="archiveBanner">
+        <div className="dataHeader">
+          <div className="dataHeading"><h2>Ultimi dati osservati</h2><span className="archiveSource">{periodLabel}</span></div>
         </div>
-      </div>
-      {!loading && !err && data && (
-        <PeriodSummary data={data} mode={mode} selectedGroup={groupKey} onSelect={setGroupKey} />
-      )}
-      <section
-        className="chartPanel"
-        aria-label={chartView === "anomaly" ? "Anomalia climatica" : "Andamento del periodo"}
-      >
-        {supportsClimatology && (
+        <div className="parameterStrip" role="group" aria-label="Parametro del grafico">
+          {GROUPS.map((item) => (
+            <button type="button" className={`parameterButton ${item.key}${groupKey === item.key ? " selected" : ""}`} key={item.key} aria-pressed={groupKey === item.key} aria-label={item.label} onClick={() => setGroupKey(item.key)}>
+              <span className="parameterIcon"><SummaryParameterIcon type={anomalyIconType(item.key)} /></span>
+              <span className="parameterLabel">{item.label}</span><span className="parameterShortLabel">{item.shortLabel}</span>
+            </button>
+          ))}
+        </div>
+        </div>
+        <div className="chartControls">
+          <div className="dateNavigator"><CustomSelect value={mode} options={PERIODS} onChange={changeMode} ariaLabel="Seleziona il periodo dei dati" variant="light" /></div>
+          {supportsClimatology && (
           <div className="chartViewToggle" role="group" aria-label="Vista del grafico">
             <button type="button" className={`anomalyToggle ${chartView === "observed" ? "active" : ""}`} aria-pressed={chartView === "observed"} onClick={() => setChartView("observed")}>Misure</button>
             <button type="button" className={`anomalyToggle ${chartView === "anomaly" ? "active" : ""}`} aria-pressed={chartView === "anomaly"} onClick={() => setChartView("anomaly")}>Anomalia</button>
           </div>
-        )}
+          )}
+        </div>
         {chartView === "anomaly" ? (
           <ClimatologyChart
             mode={mode}
@@ -10295,6 +9414,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               <ResponsivePeriodEChart
                 option={option}
                 height={chartHeight}
+                observationTimes={observationTimes}
                 chartKey={`period-${mode}-${groupKey}-${isMobileChart ? "mobile" : "desktop"}-${activeClimatologyData ? "clim" : "base"}`}
               />
             )}
@@ -10306,352 +9426,74 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
               )}
           </div>
         )}
+        {supportsRainClimatology && !loading && !err && precipHistoryError && <div className="climatologyError">{precipHistoryError}</div>}
+        {!loading && !err && data && <PeriodSummary data={data} mode={mode} selectedGroup={groupKey} anomaly={anomalyMetric} />}
       </section>
-      {supportsRainClimatology &&
-        !loading &&
-        !err &&
-        precipHistoryError && (
-          <div
-            style={{
-              margin: "-8px 20px 14px",
-              fontSize: "10px",
-              fontWeight: 750,
-              color: "#64748b",
-              textAlign: "center",
-            }}
-          >
-            {precipHistoryError}
-          </div>
-        )}
-      {supportsClimatology &&
-        !loading &&
-        !err &&
-        data &&
-        activeClimatologyData &&
-        !activeClimatologyError && (
-          <AnomalySummaryPanel
-            mode={mode}
-            groupKey={groupKey}
-            currentData={data}
-            climatologyData={activeClimatologyData}
-            currentBounds={bounds}
-          />
-        )}
       <style jsx>{`
-        .periodCard {
-          border: 1px solid #dbe5ef;
-          border-radius: 24px;
-          background: #fff;
-          box-shadow: 0 12px 34px rgba(15, 23, 42, 0.075);
-          overflow: hidden;
-        }
-        .dataHeader {
-          padding: 16px 24px 14px;
-          display: grid;
-          justify-items: center;
-          gap: 0;
-          border-bottom: 1px solid #e7edf4;
-          background:
-            radial-gradient(480px 110px at 50% -55%, rgba(37, 99, 235, 0.09), transparent 72%),
-            linear-gradient(180deg, #ffffff, #fbfdff);
-          text-align: center;
-        }
-        .dataHeader h2 {
-          margin: 0;
-          font-size: 24px;
-          font-weight: 950;
-          line-height: 1.08;
-          letter-spacing: -0.025em;
-          color: #0b1f45;
-        }
-        .dateNavigator {
-          position: relative;
-          z-index: 100;
-          min-height: 84px;
-          padding: 11px 20px;
-          display: grid;
-          grid-template-columns: 220px minmax(0, 1fr) 220px;
-          align-items: center;
-          gap: 12px;
-          background:
-            radial-gradient(520px 120px at 50% -35%, rgba(55, 145, 255, 0.45), transparent 70%),
-            linear-gradient(100deg, #0758c9, #06439a 58%, #06377c);
-          color: #fff;
-        }
-        .navControl {
-          min-width: 0;
-          display: grid;
-          gap: 5px;
-          position: relative;
-          z-index: 2;
-        }
-        .navControlLeft {
-          grid-column: 1;
-          justify-self: start;
-          width: 190px;
-        }
-        .navControlRight {
-          grid-column: 3;
-          justify-self: end;
-          width: 220px;
-        }
-        .navControlLabel {
-          font-size: 7.5px;
-          font-weight: 950;
-          color: rgba(255, 255, 255, 0.72);
-          text-transform: uppercase;
-          letter-spacing: 0.075em;
-          text-align: center;
-        }
-        .dateNavigatorCenter {
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          transform: translate(-50%, -50%);
-          min-width: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1;
-        }
-        .dateText {
-          min-width: 270px;
-          display: grid;
-          justify-items: center;
-          text-align: center;
-        }
-        .dateText strong {
-          font-size: 13px;
-          font-weight: 950;
-          text-transform: capitalize;
-        }
-        .chartPanel {
-          position: relative;
-          z-index: 1;
-          margin: 0 20px 18px;
-          overflow: hidden;
-          border: 1px solid #dce5ef;
-          border-radius: 18px;
-          background: #fff;
-          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
-        }
-        .chartViewToggle {
-          position: absolute;
-          right: 14px;
-          top: 13px;
-          z-index: 20;
-        }
-        .anomalyToggle {
-          min-width: 108px;
-          min-height: 32px;
-          padding: 6px 14px;
-          border: 1px solid #d7e0ea;
-          border-radius: 10px;
-          background: #ffffff;
-          color: #0f172a;
-          font: inherit;
-          font-size: 10px;
-          font-weight: 900;
-          line-height: 1;
-          cursor: pointer;
-          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-          transition:
-            border-color 120ms ease,
-            background 120ms ease,
-            color 120ms ease,
-            box-shadow 120ms ease;
-        }
-        .anomalyToggle:hover {
-          border-color: #9db9dc;
-          background: #f8fbff;
-        }
-        .anomalyToggle:focus-visible {
-          outline: none;
-          border-color: #6ea5ea;
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-        }
-        .anomalyToggle.active {
-          border-color: #70a7ef;
-          background: #eaf3ff;
-          color: #0b5ed7;
-          box-shadow:
-            inset 0 0 0 1px rgba(37, 99, 235, 0.04),
-            0 1px 2px rgba(15, 23, 42, 0.03);
-        }
-        .chartArea {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          min-width: 0;
-          min-height: 0;
-          padding: 0;
-          box-sizing: border-box;
-          background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-        }
-        .climatologyStatus {
-          position: absolute;
-          right: 120px;
-          top: 14px;
-          z-index: 12;
-          padding: 5px 8px;
-          border: 1px solid #e2e8f0;
-          border-radius: 8px;
-          background: rgba(255, 255, 255, 0.92);
-          color: #64748b;
-          font-size: 8px;
-          font-weight: 850;
-          pointer-events: none;
-        }
-        .msg {
-          min-height: 390px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-          text-align: center;
-          font-size: 12px;
-          color: rgba(15, 23, 42, 0.66);
-          font-weight: 850;
-        }
-        @media (max-width: 1050px) and (min-width: 721px) {
-          .dateNavigator {
-            grid-template-columns: 180px minmax(0, 1fr) 210px;
-            gap: 10px;
-            padding-left: 14px;
-            padding-right: 14px;
-          }
-          .navControlLeft { width: 170px; }
-          .navControlRight { width: 205px; }
-          .dateNavigatorCenter {
-            justify-content: center;
-          }
-          .dateText {
-            min-width: 0;
-          }
-        }
-        @media (max-width: 720px) {
-          .periodCard {
-            border-radius: 17px;
-          }
-          .dataHeader {
-            padding: 11px 10px 10px;
-          }
-          .dataHeader h2 {
-            font-size: 19px;
-          }
-          .dateNavigator {
-            min-height: 0;
-            padding: 9px 10px 10px;
-            grid-template-columns: minmax(92px, 0.78fr) minmax(0, 1.45fr);
-            grid-template-rows: auto auto;
-            align-items: end;
-            gap: 8px 10px;
-          }
-          .dateNavigatorCenter {
-            position: static;
-            transform: none;
-            grid-column: 1 / -1;
-            grid-row: 1;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-          }
-          .navControlLeft {
-            grid-column: 1;
-            grid-row: 2;
-            width: 100%;
-            justify-self: stretch;
-          }
-          .navControlRight {
-            grid-column: 2;
-            grid-row: 2;
-            width: 100%;
-            justify-self: stretch;
-          }
-          .navControl {
-            gap: 3px;
-          }
-          .navControlLabel {
-            font-size: 6.5px;
-            letter-spacing: 0.055em;
-          }
-          .dateText {
-            min-width: 0;
-          }
-          .dateText strong {
-            font-size: 12.5px;
-            line-height: 1.1;
-          }
-          .chartPanel {
-            width: auto;
-            max-width: calc(100% - 16px);
-            margin: 0 8px 10px;
-            border-radius: 13px;
-          }
-          .chartViewToggle {
-            right: 6px;
-            top: 8px;
-          }
-          .anomalyToggle {
-            min-width: 66px;
-            min-height: 22px;
-            padding: 3px 5px;
-            border-radius: 7px;
-            font-size: 7.6px;
-          }
-          .climatologyStatus {
-            right: 8px;
-            top: 8px;
-            font-size: 7.5px;
-          }
-          .chartArea {
-            min-height: 0;
-            padding: 0;
-            overflow: hidden;
-          }
-          .msg {
-            min-height: 225px;
-          }
-        }
-        @media (max-width: 390px) {
-          .dateNavigator {
-            grid-template-columns: 90px minmax(0, 1fr);
-            gap: 7px;
-          }
-          .dateText strong {
-            font-size: 11.5px;
-          }
-          .anomalyToggle {
-            min-width: 62px;
-            padding-left: 3px;
-            padding-right: 3px;
-            font-size: 7.2px;
-          }
-        }
-        .periodCard { border: 1px solid #e0e8f0; border-radius: 19px; background: #fff; box-shadow: 0 6px 22px rgba(24,56,83,.06); overflow: visible; padding: 18px; }
-        .dataHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: none; padding: 0; text-align: left; }
+        .periodCard { border: 1px solid #e0e8f0; border-radius: 20px; background: #fff; box-shadow: 0 6px 22px rgba(24,56,83,.06); overflow: visible; padding: 17px 19px 15px; }
+        .chartPanel { position: relative; min-width: 0; background: #fff; }
+        .archiveBanner { background: #173e52; border-radius: 12px; padding: 10px 8px 5px; }
+        .dataHeader { display: flex; align-items: center; justify-content: center; text-align: center; gap: 7px; padding: 0 3px 12px; }
         .dataHeading { min-width: 0; display: grid; gap: 4px; }
-        .dataHeader h2 { font-size: 23px; font-weight: 730; color: #162e45; letter-spacing: -.035em; }
-        .archiveSource { font-size: 12px; color: #5e7387; font-weight: 500; }
-        .dateNavigator { background: none; color: #162e45; display: flex; align-items: center; gap: 7px; min-height: 0; padding: 0; flex-shrink: 0; }
-        .navControlLeft, .navControlFallback { width: 150px; }
-        .dateNavigator :global(.selectButton) { min-height: 37px; border-color: #dae5ef; border-radius: 10px; background: #f2f6fa; color: #25445c; font-size: 12px; font-weight: 650; padding: 8px 27px 8px 10px; }
+        .dataHeader h2 { margin: 0; font-size: 23px; font-weight: 730; line-height: 1.1; color: #ffffff; letter-spacing: -.035em; }
+        .archiveSource { font-size: 12px; color: #c3dbe5; font-weight: 500; }
+        .dateNavigator { width: 160px; flex: 0 0 160px; position: relative; z-index: 20; }
+        .dateNavigator :global(.selectButton) { min-height: 36px; border-color: #dce6ee; border-radius: 10px; background: #f2f6fa; color: #25445c; font-size: 12px; font-weight: 650; padding: 8px 27px 8px 10px; }
         .dateNavigator :global(.option.active) { background: #176f81; }
-        .chartPanel { margin: 0; max-width: 100%; border: 1px solid #e0e8ef; border-radius: 12px; box-shadow: none; background: #fff; }
-        .chartViewToggle { position: relative; top: auto; right: auto; display: flex; justify-content: flex-end; padding: 9px 11px 0; gap: 3px; z-index: 3; }
-        .anomalyToggle { min-width: 75px; min-height: 28px; padding: 5px 12px; background: #eff4f7; border: 1px solid #e1e9ef; border-radius: 7px; color: #526d80; box-shadow: none; font-size: 11px; font-weight: 650; }
-        .anomalyToggle.active { border-color: #1b6e82; background: #1b6e82; color: #fff; box-shadow: none; }
-        .chartArea { background: #fff; }
-        @media (max-width: 720px) { .chartViewToggle { padding: 6px 7px 0; } .anomalyToggle { min-width: 59px; min-height: 25px; padding: 4px 8px; font-size: 10px; } }
+        .parameterStrip { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; padding: 3px; border-radius: 8px; background: transparent; }
+        .parameterButton { --accent: #52718d; min-width: 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #e0edf3; font: inherit; font-size: 12px; font-weight: 650; padding: 8px 6px; min-height: 34px; display: flex; justify-content: center; align-items: center; gap: 6px; cursor: pointer; transition: background .16s ease,color .16s ease,box-shadow .16s ease; }
+        .parameterButton.temp { --accent: #bd6941; }
+        .parameterButton.rh { --accent: #16848c; }
+        .parameterButton.rain { --accent: #277cae; }
+        .parameterButton.wind { --accent: #775aac; }
+        .parameterButton.press { --accent: #46749b; }
+        .parameterButton.solar { --accent: #bd861e; }
+        .parameterButton.uv { --accent: #8056b1; }
+        .parameterButton:hover { background: #28566a; color: #fff; }
+        .parameterButton.selected { color: #fff; background: #327e91; box-shadow: none; }
+        .parameterButton:focus-visible, .anomalyToggle:focus-visible { outline: 2px solid #168494; outline-offset: 2px; }
+        .parameterIcon { color: #b8d7e3; display: inline-flex; flex: 0 0 18px; width: 18px; height: 18px; }
+        .parameterIcon :global(svg) { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .parameterButton.selected .parameterIcon { color: #d3ecf2; }
+        .parameterLabel { white-space: normal; line-height: 1.1; }
+        .parameterShortLabel { display: none; }
+        .chartControls { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 3px 0; }
+        .chartViewToggle { display: flex; justify-content: flex-end; gap: 3px; padding: 3px; background: #edf2f5; border-radius: 8px; }
+        .anomalyToggle { min-width: 78px; min-height: 30px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #526e81; font: inherit; font-size: 11px; font-weight: 650; padding: 5px 12px; cursor: pointer; transition: background .15s ease,color .15s ease; }
+        .anomalyToggle:hover { background: #e4edf4; }
+        .anomalyToggle.active { border-color: #e0e8ed; background: #fff; color: #173e52; box-shadow: 0 1px 3px rgba(23,62,82,.08); }
+        .chartArea { position: relative; width: 100%; min-width: 0; min-height: 0; padding: 0; box-sizing: border-box; background: #fff; }
+        .climatologyStatus { position: absolute; right: 12px; top: 10px; z-index: 12; padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: rgba(255,255,255,.92); color: #64748b; font-size: 9px; font-weight: 650; pointer-events: none; }
+        .climatologyError { padding: 5px 12px 10px; font-size: 10px; font-weight: 650; color: #64748b; text-align: center; }
+        .msg { min-height: 365px; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; font-size: 12px; color: #64788b; font-weight: 650; }
+        @media (max-width: 950px) {
+          .parameterButton { font-size: 11px; gap: 4px; }
+          .parameterLabel { display: none; }
+          .parameterShortLabel { display: inline; }
+        }
         @media (max-width: 720px) {
-          .periodCard { border-radius: 16px; padding: 13px 10px; }
+          .periodCard { border-radius: 15px; padding: 8px 5px 9px; box-shadow: 0 3px 12px rgba(24,56,83,.05); }
+          .archiveBanner { padding: 8px 3px 3px; border-radius: 10px; }
+          .dataHeader { gap: 8px; padding: 0 1px 8px; }
           .dataHeader h2 { font-size: 19px; }
           .archiveSource { font-size: 11px; }
-          .dataHeader { gap: 7px; flex-wrap: wrap; }
-          .navControlLeft { width: 115px; }
-          .navControlFallback { width: 130px; }
-          .dateNavigator { margin-left: auto; }
-          .dateNavigator :global(.selectButton) { font-size: 11px; min-height: 34px; }
+          .dateNavigator { flex-basis: 140px; width: 140px; max-width: 48%; }
+          .dateNavigator :global(.selectButton) { font-size: 10px; min-height: 34px; padding: 6px 19px 6px 5px; }
+          .dateNavigator :global(.chevron) { right: 6px; font-size: 13px; }
+          .dateNavigator :global(.selectedValue) { overflow: visible; text-overflow: clip; }
+          .parameterStrip { grid-template-columns: repeat(24,minmax(0,1fr)); gap: 3px 0; padding: 3px; border-radius: 11px; }
+          .parameterStrip .parameterButton { grid-column: span 6; }
+          .parameterStrip .parameterButton:nth-child(n+5) { grid-column: span 8; }
+          .parameterButton { min-height: 30px; padding: 4px 3px; font-size: 10px; gap: 3px; }
+          .parameterIcon { flex-basis: 14px; width: 14px; height: 14px; }
+          .chartControls { padding: 5px 2px 0; }
+          .anomalyToggle { min-width: 68px; min-height: 26px; padding: 3px 8px; font-size: 10px; }
+          .chartArea { overflow: hidden; }
+          .climatologyStatus { top: 5px; right: 5px; font-size: 8px; }
+          .msg { min-height: 248px; }
+        }
+        @media (max-width: 370px) {
+          .parameterButton { flex-direction: column; min-height: 35px; gap: 2px; }
         }
       `}</style>
     </div>
