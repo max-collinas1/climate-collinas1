@@ -22,12 +22,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configura Node.js
+      - id: source
+        run: |
+          if grep -q '"weatherlink_count":' data/daily.json; then echo "active=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.source.outputs.active != 'true'
+        name: Configura Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
-      - name: Installa le dipendenze
+      - if: steps.source.outputs.active != 'true'
+        name: Installa le dipendenze
         shell: bash
         run: |
           set -e
@@ -38,7 +43,8 @@ jobs:
             npm install
           fi
 
-      - name: Recupera i dati Weather Underground
+      - if: steps.source.outputs.active != 'true'
+        name: Recupera i dati Weather Underground
         env:
           WU_API_KEY: ${{ secrets.WU_API_KEY }}
           WU_STATION_ID: ICOLLI48
@@ -68,19 +74,22 @@ jobs:
             ATTEMPT=$((ATTEMPT + 1))
           done
 
-      - name: Rigenera daily.json e i file intraday
+      - if: steps.source.outputs.active != 'true'
+        name: Rigenera daily.json e i file intraday
         shell: bash
         run: |
           set -e
           node scripts/build-data.js
 
-      - name: Rigenera i record
+      - if: steps.source.outputs.active != 'true'
+        name: Rigenera i record
         shell: bash
         run: |
           set -e
           node scripts/build-records.js
 
-      - name: Salva i dati aggiornati su GitHub
+      - if: steps.source.outputs.active != 'true'
+        name: Salva i dati aggiornati su GitHub
         shell: bash
         run: |
           set -e

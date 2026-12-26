@@ -1284,6 +1284,43 @@ function pickOverrideDirDeg(
 }
 
 // ==================== build ====================
+function weatherLink(rows){
+  const dir=path.join(ROOT,"data_raw","weatherlink"),days=new Map(),start="2026-12-26";
+  if(!fs.existsSync(dir))return days;
+  const local=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const metric=(v,f=Number)=>Number.isFinite(v)?+f(v).toFixed(2):null;
+  const c=v=>metric(v,x=>Math.round((x-32)*50/9)/10),km=v=>metric(v,x=>Math.round(x*16.09344)/10);
+  const day=date=>{if(!days.has(date))days.set(date,{rates:[],samples:new Map()});return days.get(date)};
+  for(const file of fs.readdirSync(dir,{recursive:true}).sort()){
+    if(!/^\d{4}\/\d{4}-\d\d-\d\d\.(api|summary-close)\.jsonl$/.test(file.split(path.sep).join("/"))||path.basename(file).slice(0,10)<start)continue;
+    for(const line of fs.readFileSync(path.join(dir,file),"utf8").split(/\r?\n/).filter(Boolean)){
+      const x=JSON.parse(line),stamp=Date.parse(x.observed_at),[date,time]=local.format(stamp).split(" ");
+      if(date!==path.basename(file).slice(0,10))throw Error("Data WeatherLink incoerente "+file);
+      const d=day(date);
+      if(file.endsWith(".summary-close.jsonl")){
+        if(time==="23:59")d.close=x.values;
+        continue;
+      }
+      const sensor=id=>x.sensors.find(s=>+s.sensor_type===id)?.data.find(v=>v.ts*1000===stamp);
+      const a=sensor(51),p=sensor(242);
+      if(!a||Number(time.slice(3))%15)throw Error("Osservazione WeatherLink irregolare "+x.observed_at);
+      const rate=metric(a.rain_rate_hi_last_15_min_mm),dirDeg=metric(a.wind_dir_last);
+      const previous=local.format(stamp-60000).slice(0,10);
+      if(rate!==null&&previous>=start)day(previous).rates.push(rate);
+      const row={date,time,_source_priority:50,observed_at:x.observed_at,temp_c:c(a.temp),dewpoint_c:c(a.dew_point),rh_pct:metric(a.hum),wind_dir_deg:dirDeg,wind_dir_txt:dirDeg===null?null:"N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ")[Math.round(dirDeg/22.5)%16],wind_kmh:km(a.wind_speed_last),gust_kmh:km(time==="00:00"?null:a.wind_speed_hi_last_10_min),press_hpa:metric(p?.bar_sea_level,v=>v*33.86388667),uv:metric(a.uv_index),solar_wm2:metric(a.solar_rad),rain_acc_mm:metric(a.rainfall_daily_mm),rain_rate_mmph:metric(a.rain_rate_last_mm),rain_peak:time==="00:00"?null:rate};
+      d.samples.set(time,row);
+    }
+  }
+  for(const [date,d] of days){
+    const samples=[...d.samples.values()].sort((a,b)=>a.time.localeCompare(b.time));
+    if(!samples.length)continue;
+    for(const row of samples)rows.push(row);
+    const v=d.close||{};
+    const values={tmin:v.Low_Temp,tmax:v.High_Temp,gustmax:v.High_Wind_Speed,rain_total_mm:v.Rain_DAY??samples.at(-1).rain_acc_mm,rainrate_max:d.rates.length?Math.max(...d.rates):null};
+    for(const [key,value] of Object.entries(values))if(Number.isFinite(value))rows.push({date,time:"OVR",key,value,_source_priority:50});
+  }
+  return days;
+}
 let isBuilding = false;
 
 function buildOnce() {
@@ -1343,6 +1380,7 @@ function buildOnce() {
       );
     }
 
+    const wlDays=weatherLink(allRows);
     for (const row of allRows) {
       row.date =
         normalizeDate(row.date);
@@ -1927,6 +1965,17 @@ function buildOnce() {
        * Il rain rate viene ricavato dai delta
        * dell'accumulo pluviometrico.
        */
+      const wl=wlDays.get(date);
+      if(wl?.samples.size){
+        const result=daily.at(-1);
+        result.weatherlink_count=observations.filter(r=>r.observed_at).length;
+        if(overriddenRainRateMax===null)result.rainrate_max=null;
+        if(wl.close){
+          for(const [key,field] of Object.entries({rh_min:"Low_Hum",rh_max:"High_Hum",press_min:"Low_Bar",press_max:"High_Bar",solar_max:"High_Solar_Rad",uv_max:"High_UV_Index"})){
+            if(Number.isFinite(wl.close[field]))result[key]=overrideNum[key]??wl.close[field];
+          }
+        }
+      }
       const intraday = observations.map(
         (row, index) => ({
           t:
@@ -1988,7 +2037,8 @@ function buildOnce() {
               row.rain_acc_mm
             ),
 
-          rain_rate_mmph:
+          ...(row.observed_at?{source:"weatherlink",observed_at:row.observed_at,rain_rate_hi_last_15_min_mm:row.rain_peak}:{}),
+          rain_rate_mmph:row.observed_at?row.rain_rate_mmph:
             Number.isFinite(
               rainRates15[index]
             )
@@ -2023,6 +2073,7 @@ function buildOnce() {
       `-> ${OUT_DAILY} (${elapsed} ms)`
     );
   } catch (error) {
+    process.exitCode=1;
     console.error(
       "[build-data] ERRORE:",
       error

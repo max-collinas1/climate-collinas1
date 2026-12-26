@@ -33,6 +33,25 @@ jobs:
           WL_API_KEY: ${{ secrets.WL_API_KEY }}
           WL_API_SECRET: ${{ secrets.WL_API_SECRET }}
           WL_STATION_ID: ${{ secrets.WL_STATION_ID }}
+      - name: Ricostruisci archivio e record
+        id: archive
+        run: |
+          set -eu
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/build-data.js
+          node - <<'JS'
+          const {execFileSync}=require("node:child_process");
+          const before=JSON.parse(execFileSync("git",["show","HEAD:data/daily.json"],{maxBuffer:64000000}));
+          const after=new Map(require("./data/daily.json").map(d=>[d.date,d]));
+          for(const d of before){
+            const newer=after.get(d.date);
+            if(!newer||newer.obs_count<d.obs_count)throw Error("Perdita osservazioni "+d.date);
+            if(d.date<"2026-12-26")require("node:assert/strict").deepEqual(newer,d);
+          }
+          if(!after.get("2026-12-26")?.weatherlink_count)throw Error("WeatherLink assente");
+          JS
+          git diff --exit-code --diff-filter=D -- public/data/intraday
+          node scripts/build-records.js
       - name: Salvataggio archivio
         if: ${{ !cancelled() }}
         shell: bash
@@ -40,12 +59,16 @@ jobs:
           set -e
           if [ ! -d data_raw/weatherlink ]; then exit 0; fi
           git add data_raw/weatherlink
+          if [ "${{ steps.archive.outcome }}" = success ]; then
+            git add data/daily.json data/record.json public/data/intraday
+          fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Archivio WeatherLink'
           for attempt in 1 2 3; do
-            git pull --rebase origin main
+            git fetch origin main
+            git rebase FETCH_HEAD
             if git push origin HEAD:main; then exit 0; fi
             sleep 3
           done
