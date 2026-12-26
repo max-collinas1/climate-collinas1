@@ -1,8 +1,8 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2026-12-26T12:01:33.497Z",
-  "checkedAt": "2026-12-26T12:01:33.497Z",
+  "updatedAt": "2026-12-26T12:31:30.578Z",
+  "checkedAt": "2026-12-26T12:31:30.578Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
@@ -29,29 +29,25 @@
     "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20261226124845.jpg"
   },
   "advisory": {
-    "title": "Bollettino di Criticita' regionale del 25/12/2026",
-    "url": "https://www.sardegnaambiente.it/documenti/BCR_359_2026_del_26-12-2026.pdf",
-    "date": "2026-12-25",
-    "level": "green",
-    "label": "Nessuna criticità",
-    "validFrom": "2026-12-25T13:00:00.000Z",
-    "validTo": "2026-12-26T22:59:00.000Z",
-    "bulletinValidFrom": "2026-12-25T13:00:00.000Z",
-    "bulletinValidTo": "2026-12-26T22:59:00.000Z",
-    "alertValidFrom": null,
-    "alertValidTo": null,
+    "title": "Bollettino di Criticita' regionale del 26/12/2026",
+    "url": "https://www.sardegnaambiente.it/documenti/BCR_360_2026_del_27-12-2026.pdf",
+    "date": "2026-12-26",
+    "level": "unknown",
+    "label": "Stato non disponibile",
+    "validFrom": null,
+    "validTo": null,
     "riskLevels": {
-      "hydrogeological": "green",
-      "hydraulic": "green",
-      "thunderstorms": "green"
+      "hydrogeological": "unknown",
+      "hydraulic": "unknown",
+      "thunderstorms": "unknown"
     },
     "risks": [],
-    "riskHydrogeological": false,
-    "riskHydraulic": false,
-    "riskThunderstorms": false,
-    "appliesToZone": true,
-    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_359_2026_del_26-12-2026.pdf"
+    "riskHydrogeological": null,
+    "riskHydraulic": null,
+    "riskThunderstorms": null,
+    "appliesToZone": null,
+    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_360_2026_del_27-12-2026.pdf"
   },
-  "advisorySourceState": "verified",
+  "advisorySourceState": "unverified",
   "advisoryVerifiedAt": "2026-12-26T12:01:33.497Z"
 }
