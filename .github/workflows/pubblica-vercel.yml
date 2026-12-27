@@ -1,0 +1,32 @@
+name: Pubblica Meteo Collinas
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'data_raw/**'
+      - 'data/daily.json'
+      - 'data/record.json'
+      - 'public/data/intraday/**'
+      - 'public/data/protezione-civile*'
+permissions:
+  contents: read
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pubblica in produzione
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
