@@ -7837,16 +7837,17 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
     ],
     [],
   );
+  const [discoveredDate, setDiscoveredDate] = useState(null);
   const availableDates = useMemo(
     () =>
       Array.from(
         new Set(
-          (Array.isArray(intradayDates) ? intradayDates : []).filter((iso) =>
+          [...(Array.isArray(intradayDates) ? intradayDates : []), discoveredDate].filter((iso) =>
             /^\d{4}-\d{2}-\d{2}$/.test(String(iso)),
           ),
         ),
       ).sort(),
-    [intradayDates],
+    [intradayDates, discoveredDate],
   );
   const [mode, setMode] = useState("day");
   const [groupKey, setGroupKey] = useState("temp");
@@ -7879,10 +7880,10 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       return;
     }
     setSelectedDate((current) => {
-      if (current && availableDates.includes(current)) return current;
+      if (current && availableDates.includes(current) && (!discoveredDate || current >= discoveredDate)) return current;
       return availableDates[availableDates.length - 1];
     });
-  }, [availableDates]);
+  }, [availableDates, discoveredDate]);
   const bounds = useMemo(
     () => getPeriodBounds(mode, selectedDate),
     [mode, selectedDate],
@@ -7962,6 +7963,37 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       );
     };
   }, [latestAvailableDate, mode, selectedDate]);
+  useEffect(() => {
+    let alive = true;
+    let checking = false;
+    const checkDate = async () => {
+      if (!alive || checking || document.visibilityState !== "visible") return;
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      const part = (type) => parts.find((p) => p.type === type)?.value;
+      const date = `${part("year")}-${part("month")}-${part("day")}`;
+      if (latestAvailableDate && date <= latestAvailableDate) return;
+      checking = true;
+      try {
+        const rows = await fetchIntradayJson(date, true, `day-change-${Date.now()}`);
+        if (alive && Number.isFinite(latestIntradayTimestamp(rows))) {
+          setDiscoveredDate(date);
+          setSelectedDate(date);
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    checkDate();
+    const timer = window.setInterval(checkDate, 60000);
+    window.addEventListener("focus", checkDate);
+    document.addEventListener("visibilitychange", checkDate);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", checkDate);
+      document.removeEventListener("visibilitychange", checkDate);
+    };
+  }, [latestAvailableDate]);
   const showRealtimePulse = false;
   const fixedClimatologyConfig =
     FIXED_CLIMATOLOGY_CONFIG[groupKey] || null;
