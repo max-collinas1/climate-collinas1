@@ -752,6 +752,7 @@ export async function getStaticProps() {
       dailyRainByDate[iso] = Number.isFinite(rain) ? round1(rain) : null;
     }
   }
+  const archiveRows = rows.map(r => [r.date, ...[dailyTmax(r),dailyTmin(r),n(r.tmean),dailyRain(r),dailyGust(r),firstFiniteField(r,["rh_min","humidity_min","rh_pct_min"]),firstFiniteField(r,["press_min","pressure_min","press_hpa_min"]),n(r.uv_max)].map(v=>Number.isFinite(v)?v:null)]);
   const civilProtectionStatus = await readCivilProtectionLive();
   return {
     props: {
@@ -761,6 +762,7 @@ export async function getStaticProps() {
       civilProtectionStatus,
       intradayDates,
       dailyRainByDate,
+      archiveRows,
     },
     revalidate: 60,
   };
@@ -779,11 +781,11 @@ export default function Home({
   end = null,
   intradayDates = [],
   dailyRainByDate = {},
+  archiveRows = [],
 }) {
   const [liveCivilProtectionStatus, setLiveCivilProtectionStatus] = useState(
     civilProtectionStatus,
   );
-  const [showArchive, setShowArchive] = useState(false);
   useEffect(() => {
     setLiveCivilProtectionStatus((previous) => chooseCivilSnapshot(previous, civilProtectionStatus));
   }, [civilProtectionStatus]);
@@ -854,19 +856,9 @@ export default function Home({
         <PeriodChart intradayDates={intradayDates} dailyRainByDate={dailyRainByDate} />
       </div>
       <ForecastSection />
-      <section className="archiveWrap" aria-label="Archivio meteorologico">
-        <button type="button" className="archiveToggle" aria-expanded={showArchive} aria-controls="homeArchiveContent" onClick={() => setShowArchive((value) => !value)}>
-          <span>Archivio e climatologia</span><span className="archiveArrow" aria-hidden="true">{showArchive ? "−" : "+"}</span>
-        </button>
-        <div id="homeArchiveContent" hidden={!showArchive}>{showArchive && <HomeLowerSection yearStats={yearStats} />}</div>
-      </section>
-      <style jsx>{`
-        .chartWrap { margin-top: 18px; }
-        .archiveWrap { margin-top: 18px; border-top: 1px solid #dfe5e7; }
-        .archiveToggle { width: 100%; padding: 14px 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #12243a; font-size: 19px; font-weight: 750; text-align: left; cursor: pointer; }
-        .archiveArrow { color: #087c78; font-size: 22px; font-weight: 500; }
-        @media (max-width: 600px) { .chartWrap { margin-top: 12px; } .archiveToggle { font-size: 17px; } }
-      `}</style>
+      <ArchiveSearch dates={intradayDates} rows={archiveRows} />
+      <StationPresentation />
+      <style jsx>{`.chartWrap { margin-top: 18px; } @media (max-width: 600px) { .chartWrap { margin-top: 12px; } }`}</style>
     </SiteLayout>
   );
 }
@@ -1587,7 +1579,7 @@ function CivilProtectionSection({ status = null }) {
     </article>
   );
 }
-function HomeLowerSection({
+export function HomeLowerSection({
   yearStats = [],
 }) {
   const router = useRouter();
@@ -2352,38 +2344,6 @@ function HomeLowerSection({
                 )}
               </button>
             ))}
-          </div>
-        </div>
-      </article>
-      <article className="lowerPanel stationSection">
-        <div className="stationIntro">
-          <span className="stationBigIcon" aria-hidden="true">⌖</span>
-          <div>
-            <h2>La stazione meteo</h2>
-            <h3>Collinas (SU) · stazione meteorologica automatica</h3>
-            <p>
-              La stazione meteorologica di Collinas raccoglie dati meteo in modo
-              continuo dal 2021. Le osservazioni vengono utilizzate per il monitoraggio
-              locale, l&apos;archivio meteorologico e l&apos;analisi climatica del territorio.
-            </p>
-            <div className="stationBadges">
-              <span><i className="onlineDot" /> Attiva dal 2021</span>
-              <span>⌖ Collinas (SU)</span>
-              <span>290 m s.l.m.</span>
-              <span>WeatherLink Live</span>
-            </div>
-          </div>
-        </div>
-        <div className="stationSensors">
-          <h3>Sensori della stazione</h3>
-          <div className="stationSensorGrid">
-            <div><i>↕</i><span>Temperatura aria</span></div>
-            <div><i>P</i><span>Pressione atmosferica</span></div>
-            <div><i>◆</i><span>Umidità relativa</span></div>
-            <div><i>☼</i><span>Radiazione solare</span></div>
-            <div><i>☂</i><span>Precipitazioni</span></div>
-            <div><i>➤</i><span>Velocità e direzione vento</span></div>
-            <div><i>UV</i><span>Indice UV</span></div>
           </div>
         </div>
       </article>
@@ -5548,7 +5508,9 @@ function ForecastSection() {
         .forecastHeader { justify-items:center; text-align:center; padding:16px 8px 10px; }
         .forecastHeader h2 { font-size:24px; font-weight:750; }
         .forecastHeader p { font-size:12px; font-weight:500; }
-        .forecastHeader { position:relative; padding:14px 8px; }
+        .forecastHeader { position:relative; padding:14px 8px; background:#153e50; border-radius:12px; margin:12px 12px 0; }
+        .forecastHeader h2 { color:#fff; }
+        .forecastHeader .forecastUpdate { color:#d7e8ef; }
         .forecastUpdate { position:absolute; right:14px; top:8px; font-size:10px; font-weight:500; text-transform:none; }
         @media(max-width:700px) { .forecastUpdate { display:none; } }
         .dayTabs { display:block; overflow-x:auto; }
@@ -9498,4 +9460,56 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       `}</style>
     </div>
   );
+}
+export function ArchiveSearch({dates = [], rows = []}) {
+  const router = useRouter();
+  const valid = useMemo(() => [...new Set(dates)].sort(), [dates]);
+  const latest = valid[valid.length - 1] || "";
+  const years = useMemo(() => [...new Set(valid.map(d => d.slice(0,4)))].reverse(), [valid]);
+  const [mode,setMode] = useState("Giorno");
+  const [date,setDate] = useState(latest);
+  const [year,setYear] = useState(latest.slice(0,4));
+  const [month,setMonth] = useState(latest.slice(5,7));
+  const [season,setSeason] = useState("DJF");
+  const [from,setFrom] = useState(valid[0] || "");
+  const [to,setTo] = useState(latest);
+  const [param,setParam] = useState(0);
+  const [operator,setOperator] = useState(">");
+  const [threshold,setThreshold] = useState("35");
+  const [results,setResults] = useState(null);
+  const [page,setPage] = useState(0);
+  const params = [["Temperatura massima","°C"],["Temperatura minima","°C"],["Temperatura media","°C"],["Precipitazioni giornaliere","mm"],["Raffica massima","km/h"],["Umidità minima","%"],["Pressione minima","hPa"],["Indice UV massimo",""]];
+  const advanced = mode === "Intervallo" || mode === "Evento";
+  useEffect(()=>{setResults(null);setPage(0)},[mode,from,to,param,operator,threshold]);
+  const months = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+  const availableMonths = [...new Set(valid.filter(d => d.startsWith(year+"-")).map(d => d.slice(5,7)))];
+  const chosenMonth = availableMonths.includes(month) ? month : availableMonths[availableMonths.length-1] || "";
+  const enabled = advanced ? !!from && !!to && from <= to && from >= valid[0] && to <= latest && (mode !== "Evento" || (threshold.trim() !== "" && Number.isFinite(Number(threshold)))) : mode === "Giorno" ? valid.includes(date) : mode === "Mese" ? !!chosenMonth : !!year;
+  function search(e) {
+    e.preventDefault();
+    if (!enabled) return;
+    if (advanced) {
+      const limit=Number(threshold);
+      const matches=rows.filter(r=>r[0]>=from&&r[0]<=to&&(mode==="Intervallo"||(Number.isFinite(r[param+1])&&(operator===">"?r[param+1]>limit:operator==="<"?r[param+1]<limit:operator===">="?r[param+1]>=limit:operator==="<="?r[param+1]<=limit:r[param+1]===limit))));
+      setResults(matches.slice().reverse());setPage(0);return;
+    }
+    router.push(mode === "Giorno" ? `/giorni/${date}` : mode === "Mese" ? `/mesi/${year}/${chosenMonth}` : mode === "Anno" ? `/anni/${year}` : `/archivio-dati?anno=${year}&stagione=${season}`);
+  }
+  return <section className="archiveSearch"><header className="archiveHeading"><h2>Archivio meteorologico</h2><p>Consulta le osservazioni di Collinas dal {years[years.length-1] || "2021"}.</p></header><form onSubmit={search}><div className="periodTabs">{["Giorno","Mese","Stagione","Anno","Intervallo","Evento"].map(v=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>setMode(v)}>{v}</button>)}</div><div className="fields">{advanced ? <><label>Dal <input aria-label="Dal" type="date" min={valid[0]} max={to||latest} value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Al <input aria-label="Al" type="date" min={from||valid[0]} max={latest} value={to} onChange={e=>setTo(e.target.value)}/></label>{mode==="Evento"&&<><select aria-label="Parametro" value={param} onChange={e=>setParam(Number(e.target.value))}>{params.map(([name],i)=><option key={i} value={i}>{name}</option>)}</select><select aria-label="Condizione" value={operator} onChange={e=>setOperator(e.target.value)}>{[[">","Superiore a"],["<","Inferiore a"],[">=","Almeno"],["<=","Al massimo"],["=","Uguale a"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><input aria-label="Soglia" type="number" step="any" value={threshold} onChange={e=>setThreshold(e.target.value)}/><span>{params[param][1]}</span></>}</> : mode === "Giorno" ? <input aria-label="Data" type="date" min={valid[0]} max={latest} value={date} onChange={e=>setDate(e.target.value)}/> : <><select aria-label="Anno" value={year} onChange={e=>setYear(e.target.value)}>{years.map(y=><option key={y}>{y}</option>)}</select>{mode === "Mese" && <select aria-label="Mese" value={chosenMonth} onChange={e=>setMonth(e.target.value)}>{availableMonths.map(m=><option key={m} value={m}>{months[Number(m)-1]}</option>)}</select>}{mode === "Stagione" && <select aria-label="Stagione" value={season} onChange={e=>setSeason(e.target.value)}>{[["DJF","Inverno"],["MAM","Primavera"],["JJA","Estate"],["SON","Autunno"]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}</>}<button className="searchButton" disabled={!enabled}>Cerca</button></div></form>{advanced&&results!==null&&<div className="archiveResults"><p>{results.length} giorni trovati{mode==="Evento"?" · "+params[param][0]:""}</p>{results.slice(page*20,page*20+20).map(r=><a key={r[0]} href={`/giorni/${r[0]}`}>{r[0].split("-").reverse().join("/")}{mode==="Evento"?` · ${r[param+1]} ${params[param][1]}`:""} →</a>)}{results.length>20&&<div className="resultPages"><button type="button" disabled={page===0} onClick={()=>setPage(p=>p-1)}>Precedente</button><span>{page+1} / {Math.ceil(results.length/20)}</span><button type="button" disabled={(page+1)*20>=results.length} onClick={()=>setPage(p=>p+1)}>Successiva</button></div>}</div>}{mode === "Giorno" && date && !enabled && <p>Data non disponibile nell’archivio.</p>}<a href="/archivio-dati">Esplora l’archivio completo →</a><style jsx>{`
+.archiveSearch{margin-top:18px;padding:20px;background:#fff;border:1px solid #dfe7ed;border-radius:18px;text-align:center;color:#12243a}.archiveHeading{background:#153e50;color:white;border-radius:12px;padding:13px;margin-bottom:14px}.archiveSearch .archiveHeading p{color:#d7e8ef;margin:5px 0 0}.archiveSearch h2{margin:0;font-size:21px}.archiveSearch p{margin:5px 0 15px;font-size:13px;color:#526477}.archiveSearch form{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.periodTabs,.fields{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center}.periodTabs{background:#edf4f6;padding:4px;border-radius:10px}.periodTabs button,.fields button,.fields input,.fields select{font:inherit;font-size:14px;border:1px solid #d7e2e8;border-radius:8px;padding:9px 12px;background:white;color:#12243a;min-width:0}.periodTabs button{border:0;background:transparent;cursor:pointer}.periodTabs button[aria-pressed=true],.fields .searchButton{background:#087c78;color:white;cursor:pointer}.fields button:disabled{opacity:.45;cursor:not-allowed}.archiveResults{margin-top:12px;border-top:1px solid #dfe7ed;padding-top:8px}.archiveResults a{display:block!important;margin:0!important;padding:7px;border-bottom:1px solid #edf4f6}.resultPages{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px}.resultPages button{padding:7px;border:1px solid #d7e2e8;border-radius:6px;background:#edf4f6;color:#153e50}.fields label{display:flex;align-items:center;gap:5px;font-size:12px}.fields input[type=number]{width:90px}.archiveSearch a{display:inline-block;margin-top:14px;color:#087c78;font-size:13px;font-weight:650;text-decoration:none}@media(max-width:600px){.archiveSearch{padding:13px;margin-top:12px}.archiveSearch form{gap:8px}.periodTabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.periodTabs button{padding:8px 3px;font-size:12px}.fields{width:100%}.fields input,.fields select{flex:1;max-width:100%;padding:8px}.archiveSearch h2{font-size:18px}}
+`}</style></section>;
+}
+function StationPresentation(){
+  const sensors=[
+    ["thermo","#e87540","Termoigrometro","Temperatura dell’aria e umidità relativa, misurate all’interno dello schermo solare."],
+    ["rain","#3184c5","Pluviometro a bascula","Precipitazioni cumulate e intensità della pioggia."],
+    ["wind","#27899a","Anemometro e banderuola","Velocità, raffiche e direzione del vento."],
+    ["pressure","#8563ae","Barometro","Pressione atmosferica."],
+    ["solar","#d99b24","Sensore di radiazione solare","Irradianza solare globale (W/m²)."],
+    ["uv","#8a63b6","Sensore UV","Indice della radiazione ultravioletta."]
+  ];
+  const paths={thermo:<><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v9"/></>,rain:<><path d="M5 14a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 2 9Z"/><path d="m8 17-1 3m6-3-1 3m6-3-1 3"/></>,wind:<><path d="M3 8h13a3 3 0 1 0-3-3M2 12h18a2 2 0 1 1-2 2M4 16h8a3 3 0 1 1-3 3"/></>,pressure:<><path d="M4 19a9 9 0 1 1 16 0Z"/><path d="m12 15 4-5M6 13h1m10 0h1M12 6v1"/></>,solar:<><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></>,uv:<><circle cx="12" cy="12" r="10"/><path d="M5 8v5a2 2 0 0 0 4 0V8m4 0 3 7 3-7"/></>};
+  return <section className="stationPresentation"><header className="stationHeading"><h2>La stazione meteorologica di Collinas</h2></header><div className="stationIntro"><p>La stazione meteorologica automatica di Collinas, situata a 290 m s.l.m., è dotata di una <strong>Davis Vantage Pro2</strong>, una stazione meteorologica di fascia professionale progettata per il monitoraggio continuo e affidabile delle condizioni atmosferiche. Le osservazioni raccolte dal 2021 consentono di caratterizzare il microclima locale, documentare gli eventi meteorologici estremi e studiare la variabilità climatica del territorio.</p></div><div className="stationBody"><figure><img src="/images/davis-vantage-pro2.jpg" alt="Davis Vantage Pro2 con sensori esterni" loading="lazy"/><figcaption>Immagine illustrativa della strumentazione</figcaption></figure><div className="sensorArea"><h3>Gli strumenti di cui è dotata la stazione</h3><div className="sensorGrid">{sensors.map(([id,color,name,description])=><div className="sensor" key={id}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[id]}</svg><div><strong>{name}</strong><p>{description}</p></div></div>)}</div></div></div><p className="stationNote">Dalle osservazioni si ricavano inoltre il punto di rugiada, la temperatura percepita e gli estremi giornalieri. I dati acquisiti tramite WeatherLink, il sistema Davis di trasmissione e gestione delle osservazioni meteorologiche, alimentano l’archivio.</p><div className="stationFacts"><div><strong>2021</strong><span>Inizio archivio</span></div><div><strong>290 m</strong><span>Altitudine s.l.m.</span></div><div><strong>15 min</strong><span>Aggiornamento archivio</span></div></div><style jsx>{`
+.stationPresentation{margin:16px 0 0;padding:20px;background:#fff;border:1px solid #dfe7ed;border-radius:18px;color:#12243a}.stationHeading{background:#153e50;color:white;border-radius:12px;padding:13px;text-align:center}.stationHeading h2{margin:0;font-size:21px}.stationIntro{text-align:center;margin:15px 0}.stationIntro h3{margin:0;color:#087c78;font-size:20px}.stationIntro p,.stationNote{font-size:14px;line-height:1.55;margin:8px 0;text-align:justify}.stationBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:22px;align-items:center}.stationBody figure{margin:0;text-align:center}.stationBody img{width:100%;max-height:300px;object-fit:contain;border-radius:12px}.stationBody figcaption{font-size:11px;color:#637588;margin-top:5px}.sensorArea h3{margin:0 0 8px;padding:9px;background:#e8f2f6;border-radius:8px;color:#153e50;font-size:16px;text-align:center}.sensorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.sensor{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #e1e8ed}.sensor svg{flex-shrink:0}.sensor>div{flex:1;text-align:center}.sensor strong{font-size:14px}.sensor p{font-size:13px;line-height:1.4;margin:3px 0;color:#526477}.stationNote{margin:14px 0}.stationFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#edf4f6;border-radius:10px;padding:12px;text-align:center}.stationFacts strong,.stationFacts span{display:block}.stationFacts strong{font-size:21px;color:#153e50}.stationFacts span{font-size:12px;color:#526477}.stationFacts div+div{border-left:1px solid #d2e0e6}@media(max-width:600px){.stationPresentation{padding:12px;margin-top:12px}.stationHeading h2{font-size:18px}.stationBody{grid-template-columns:1fr;gap:12px}.stationBody img{max-height:240px;width:auto;max-width:100%}.stationIntro p,.stationNote{font-size:13px;text-align:left}.sensorGrid{gap:0 10px}.sensor{gap:6px;padding:9px 0}.sensor svg{width:24px;height:24px}.sensor strong{font-size:12px}.sensor p{font-size:11px}.stationFacts strong{font-size:18px}.stationFacts span{font-size:10px}}
+`}</style></section>;
 }
