@@ -17,9 +17,9 @@ async function latest(id,model){
   if(runs.some(([t,a])=>t!==runs[0][0]||a*1000+600000>Date.now()))return null;
   return runs;
 }
-const deterministic={ifs:'ecmwf_ifs',aifs:'ecmwf_aifs025',gefs:'gfs_global',aigefs:'ncep_aigfs025',gem:'gem_global',icon:'icon_global'};
+const deterministic={ifs:'ecmwf_ifs025',aifs:'ecmwf_aifs025',gefs:'gfs_global',aigefs:'ncep_aigfs025',gem:'gem_global',icon:'icon_global'};
 function aggregate(v,a,i,t,start){if(v==='precipitation'||v==='snowfall'||v==='wind_gusts_10m'){if(t===start||i<2)return null;const w=a.slice(i-2,i+1);return w.every(Number.isFinite)?(v==='wind_gusts_10m'?Math.max(...w):Math.round(w.reduce((s,x)=>s+x,0)*100)/100):null;}return Number.isFinite(a[i])?a[i]:null;}
-async function principal(id,run,data){const model=deterministic[id];const start=run*1000;const q=new URLSearchParams({latitude:'39.63836',longitude:'8.84322',models:model,run:new Date(start).toISOString().slice(0,16),hourly:Object.keys(data).join(','),timezone:'GMT',wind_speed_unit:'kmh'});const r=await fetch('https://single-runs-api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('Principale HTTP '+r.status);const h=(await r.json()).hourly;if(!Array.isArray(h?.time))throw Error('Principale senza asse temporale');const times=h.time.map(t=>Date.parse(t+'Z'));if(!times.includes(start)||times.some((t,i)=>!Number.isFinite(t)||(i&&t-times[i-1]!==3600000)))throw Error('Asse principale non valido');const lookup=new Map(times.map((t,i)=>[t,i]));let count=0;for(const [v,d] of Object.entries(data)){if(!Array.isArray(h[v])||h[v].length!==times.length)continue;const values=d.time.map(t=>lookup.has(t)?aggregate(v,h[v],lookup.get(t),t,start):null);if(values.some(Number.isFinite)){d.principal=values;count++;}}return count;}
+async function principal(id,run,data){const model=deterministic[id];const start=run*1000;const last=Math.max(start,...Object.values(data).map(d=>d.time.at(-1)||start));const q=new URLSearchParams({latitude:'39.63836',longitude:'8.84322',models:model,run:new Date(start).toISOString().slice(0,16),hourly:Object.keys(data).join(','),timezone:'GMT',wind_speed_unit:'kmh',forecast_days:String(Math.min(16,Math.floor((last-start)/86400000)+1))});const r=await fetch('https://single-runs-api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('Principale HTTP '+r.status);const h=(await r.json()).hourly;if(!Array.isArray(h?.time))throw Error('Principale senza asse temporale');const times=h.time.map(t=>Date.parse(t+'Z'));if(!times.includes(start)||times.some((t,i)=>!Number.isFinite(t)||(i&&t-times[i-1]!==3600000)))throw Error('Asse principale non valido');const lookup=new Map(times.map((t,i)=>[t,i]));let count=0;for(const [v,d] of Object.entries(data)){if(!Array.isArray(h[v])||h[v].length!==times.length)continue;const values=d.time.map(t=>lookup.has(t)?aggregate(v,h[v],lookup.get(t),t,start):null);if(values.some(Number.isFinite)){d.principal=values;count++;}}return count;}
 let failures=0,success=0;
 for(const [id,model,days] of models){
   try{
@@ -30,7 +30,22 @@ for(const [id,model,days] of models){
     let previous=null;
     try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
     if(previous?.runInitialisationTime>run)throw Error('Metadati arretrati');
-    if(previous?.version===5&&previous.features===1&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
+    if(previous?.version===5&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){
+      const hasPrincipal=d=>Array.isArray(d?.principal)&&d.principal.some(Number.isFinite);
+      const hasAny=Object.values(previous.data).some(hasPrincipal);
+      const needsPrincipal=previous.features!==2||!hasAny||(id==='ifs'&&['temperature_850hPa','geopotential_height_500hPa'].some(v=>previous.data[v]&&!hasPrincipal(previous.data[v])));
+      if(!needsPrincipal){console.log(id,'invariato');continue;}
+      const before=JSON.stringify(previous.data);
+      try{await principal(id,run,previous.data);}catch(e){console.warn(id,e.message);}
+      const principalCount=Object.values(previous.data).filter(hasPrincipal).length;
+      if(previous.features!==2||JSON.stringify(previous.data)!==before){
+        const payload={...previous,features:2,principalCount,updatedAt:new Date().toISOString()};
+        await fs.writeFile(file+'.tmp',JSON.stringify(payload));
+        await fs.rename(file+'.tmp',file);
+      }
+      console.log(id,'principale: '+principalCount+'/'+Object.keys(previous.data).length+' parametri; ensemble invariato');
+      continue;
+    }
     const query=new URLSearchParams({past_days:'2',latitude:'39.63836',longitude:'8.84322',models:model,forecast_days:String(days),hourly:vars.join(','),timezone:'GMT'});
     let response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});
     if(response.status===400){query.set('hourly',vars.filter(v=>v!=='wind_gusts_10m').join(','));response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});}
@@ -59,7 +74,7 @@ for(const [id,model,days] of models){
     if(JSON.stringify(await latest(id,model))!==JSON.stringify(meta))throw Error('Corsa cambiata durante il download');
     let principalCount=0;
     try{principalCount=await principal(id,run,data);}catch(e){console.warn(id,e.message);}
-    const payload={version:5,features:1,principalCount,stepHours:3,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
+    const payload={version:5,features:2,principalCount,stepHours:3,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
     await fs.writeFile(file+'.tmp',JSON.stringify(payload));
     await fs.rename(file+'.tmp',file);
     success++;console.log(id,new Date(start).toISOString(),Object.keys(data).join(','),Buffer.byteLength(JSON.stringify(payload))+' byte');
