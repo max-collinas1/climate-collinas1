@@ -1,8 +1,6 @@
 name: Aggiorna grafici ensemble
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '23 * * * *'
 permissions:
   contents: write
 concurrency:
