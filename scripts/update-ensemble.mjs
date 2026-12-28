@@ -4,10 +4,31 @@ const dir='data_raw/ensemble';
 const models=[['ifs','ecmwf_ifs025_ensemble',15],['aifs','ecmwf_aifs025_ensemble',15],['gefs','ncep_gefs_seamless',15],['aigefs','ncep_aigefs025',16],['gem','cmc_gem_geps',16],['icon','dwd_icon_global_eps',7]];
 const vars=['temperature_2m','temperature_850hPa','precipitation','geopotential_height_500hPa','pressure_msl','wind_speed_10m','snowfall','dew_point_2m'];
 await fs.mkdir(dir,{recursive:true});
-let failures=0;
+async function latest(id,model){
+  const domains=id==='gefs'?['ncep_gefs025','ncep_gefs05']:[id==='icon'?'dwd_icon_global_eps_native':model];
+  const runs=await Promise.all(domains.map(async domain=>{
+    const r=await fetch('https://api.open-meteo.com/data/'+domain+'/static/meta.json',{signal:AbortSignal.timeout(20000),cache:'no-store'});
+    if(!r.ok)throw Error(domain+' metadata HTTP '+r.status);
+    const m=await r.json(),t=m.last_run_initialisation_time,a=m.last_run_availability_time;
+    if(!Number.isSafeInteger(t)||t%21600!==0||t*1000>Date.now()||Date.now()-t*1000>48*3600000||!Number.isFinite(a)||a<t)throw Error(domain+' metadati non validi o scaduti');
+    if(!Number.isFinite(m.data_end_time)||m.data_end_time<=t)throw Error('Fine corsa mancante');
+    return [t,a,m.last_run_modification_time,m.data_end_time];
+  }));
+  if(runs.some(([t,a])=>t!==runs[0][0]||a*1000+600000>Date.now()))return null;
+  return runs;
+}
+let failures=0,success=0;
 for(const [id,model,days] of models){
   try{
-    const query=new URLSearchParams({latitude:'39.63836',longitude:'8.84322',models:model,forecast_days:String(days),hourly:vars.join(','),timezone:'GMT'});
+    const meta=await latest(id,model);
+    if(!meta){console.log(id,'sincronizzazione in corso');continue;}
+    const run=meta[0][0],start=run*1000;
+    const file=path.join(dir,id+'.json');
+    let previous=null;
+    try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+    if(previous?.runInitialisationTime>run)throw Error('Metadati arretrati');
+    if(previous?.version===4&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
+    const query=new URLSearchParams({past_days:'2',latitude:'39.63836',longitude:'8.84322',models:model,forecast_days:String(days),hourly:vars.join(','),timezone:'GMT'});
     const response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});
     if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,300));
     const raw=await response.json();
@@ -15,15 +36,16 @@ for(const [id,model,days] of models){
     if(!Array.isArray(h?.time)||h.time.length<24)throw Error('Asse temporale non valido');
     const time=h.time.map(t=>Date.parse(t+'Z'));
     if(time.some((t,i)=>!Number.isFinite(t)||(i>0&&t-time[i-1]!==3600000)))throw Error('Intervalli temporali non validi');
+    if(!time.includes(start))throw Error('Inizio corsa assente');
     const data={};
     for(const v of vars){
       const keys=Object.keys(h).filter(k=>k===v||new RegExp('^'+v+'_member\\d+$').test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
       const members=keys.filter(k=>Array.isArray(h[k])&&h[k].length===time.length&&h[k].some(Number.isFinite));
       if(members.length<2)continue;
-      const indices=time.map((t,i)=>i).filter(i=>new Date(time[i]).getUTCHours()%6===0);
+      const indices=time.map((t,i)=>i).filter(i=>time[i]>=start&&time[i]<meta.at(-1)[3]*1000&&time[i]<=start+days*86400000&&(time[i]-start)%21600000===0);
       data[v]={members:members.map(k=>k===v?'Controllo':k.split('_member')[1]),time:indices.map(i=>time[i]),values:members.map(k=>indices.map(i=>{
         if(v==='precipitation'||v==='snowfall'){
-          if(i<5)return null;
+          if(time[i]===start||i<5)return null;
           const a=h[k].slice(i-5,i+1);
           return a.every(Number.isFinite)?Math.round(a.reduce((s,x)=>s+x,0)*100)/100:null;
         }
@@ -31,17 +53,16 @@ for(const [id,model,days] of models){
       }))};
     }
     if(!data.temperature_2m||!data.precipitation)throw Error('Parametri essenziali mancanti');
-    const now=Date.now();
-    if(time.at(-1)<now+86400000)throw Error('Previsione scaduta');
-    const file=path.join(dir,id+'.json');
-    let previous=null;
-    try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch{}
-    if(previous&&JSON.stringify(previous.data)===JSON.stringify(data)){console.log(id,'invariato');continue;}
-    const payload={version:1,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
+    for(const v of ['temperature_2m','precipitation']){
+      const d=data[v];
+      if(!d.time.some((t,i)=>t>=Date.now()+86400000&&d.values.every(a=>Number.isFinite(a[i]))))throw Error(v+' previsione incompleta');
+    }
+    if(JSON.stringify(await latest(id,model))!==JSON.stringify(meta))throw Error('Corsa cambiata durante il download');
+    const payload={version:4,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
     await fs.writeFile(file+'.tmp',JSON.stringify(payload));
     await fs.rename(file+'.tmp',file);
-    console.log(id,Object.keys(data).join(','),Buffer.byteLength(JSON.stringify(payload))+' byte');
-  }catch(e){failures++;console.error(id,e.message);}
+    success++;console.log(id,new Date(start).toISOString(),Object.keys(data).join(','),Buffer.byteLength(JSON.stringify(payload))+' byte');
+  }catch(e){failures++;console.error("::warning::"+id,e.message);}
   await new Promise(r=>setTimeout(r,1500));
 }
-if(failures)process.exitCode=1;
+if(failures&&!success)process.exitCode=1;
