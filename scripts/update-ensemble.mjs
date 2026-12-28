@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 const dir='data_raw/ensemble';
 const models=[['ifs','ecmwf_ifs025_ensemble',15],['aifs','ecmwf_aifs025_ensemble',15],['gefs','ncep_gefs_seamless',15],['aigefs','ncep_aigefs025',16],['gem','cmc_gem_geps',16],['icon','dwd_icon_global_eps',7]];
-const vars=['temperature_2m','temperature_850hPa','precipitation','geopotential_height_500hPa','pressure_msl','wind_speed_10m','snowfall','dew_point_2m'];
+const vars=['temperature_2m','temperature_850hPa','precipitation','geopotential_height_500hPa','pressure_msl','wind_speed_10m','wind_gusts_10m','snowfall','dew_point_2m'];
 await fs.mkdir(dir,{recursive:true});
 async function latest(id,model){
   const domains=id==='gefs'?['ncep_gefs025','ncep_gefs05']:[id==='icon'?'dwd_icon_global_eps_native':model];
@@ -17,6 +17,9 @@ async function latest(id,model){
   if(runs.some(([t,a])=>t!==runs[0][0]||a*1000+600000>Date.now()))return null;
   return runs;
 }
+const deterministic={ifs:'ecmwf_ifs',aifs:'ecmwf_aifs025',gefs:'gfs_global',aigefs:'ncep_aigfs025',gem:'gem_global',icon:'icon_global'};
+function aggregate(v,a,i,t,start){if(v==='precipitation'||v==='snowfall'||v==='wind_gusts_10m'){if(t===start||i<2)return null;const w=a.slice(i-2,i+1);return w.every(Number.isFinite)?(v==='wind_gusts_10m'?Math.max(...w):Math.round(w.reduce((s,x)=>s+x,0)*100)/100):null;}return Number.isFinite(a[i])?a[i]:null;}
+async function principal(id,run,data){const model=deterministic[id];const start=run*1000;const q=new URLSearchParams({latitude:'39.63836',longitude:'8.84322',models:model,run:new Date(start).toISOString().slice(0,16),hourly:Object.keys(data).join(','),timezone:'GMT',wind_speed_unit:'kmh'});const r=await fetch('https://single-runs-api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('Principale HTTP '+r.status);const h=(await r.json()).hourly;if(!Array.isArray(h?.time))throw Error('Principale senza asse temporale');const times=h.time.map(t=>Date.parse(t+'Z'));if(!times.includes(start)||times.some((t,i)=>!Number.isFinite(t)||(i&&t-times[i-1]!==3600000)))throw Error('Asse principale non valido');const lookup=new Map(times.map((t,i)=>[t,i]));let count=0;for(const [v,d] of Object.entries(data)){if(!Array.isArray(h[v])||h[v].length!==times.length)continue;const values=d.time.map(t=>lookup.has(t)?aggregate(v,h[v],lookup.get(t),t,start):null);if(values.some(Number.isFinite)){d.principal=values;count++;}}return count;}
 let failures=0,success=0;
 for(const [id,model,days] of models){
   try{
@@ -27,9 +30,10 @@ for(const [id,model,days] of models){
     let previous=null;
     try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
     if(previous?.runInitialisationTime>run)throw Error('Metadati arretrati');
-    if(previous?.version===5&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
+    if(previous?.version===5&&previous.features===1&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
     const query=new URLSearchParams({past_days:'2',latitude:'39.63836',longitude:'8.84322',models:model,forecast_days:String(days),hourly:vars.join(','),timezone:'GMT'});
-    const response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});
+    let response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});
+    if(response.status===400){query.set('hourly',vars.filter(v=>v!=='wind_gusts_10m').join(','));response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});}
     if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,300));
     const raw=await response.json();
     const h=raw.hourly;
@@ -44,12 +48,7 @@ for(const [id,model,days] of models){
       if(members.length<2)continue;
       const indices=time.map((t,i)=>i).filter(i=>time[i]>=start&&time[i]<meta.at(-1)[3]*1000&&time[i]<=start+days*86400000&&(time[i]-start)%10800000===0);
       data[v]={members:members.map(k=>k===v?'Controllo':k.split('_member')[1]),time:indices.map(i=>time[i]),values:members.map(k=>indices.map(i=>{
-        if(v==='precipitation'||v==='snowfall'){
-          if(time[i]===start||i<2)return null;
-          const a=h[k].slice(i-2,i+1);
-          return a.every(Number.isFinite)?Math.round(a.reduce((s,x)=>s+x,0)*100)/100:null;
-        }
-        return Number.isFinite(h[k][i])?h[k][i]:null;
+        return aggregate(v,h[k],i,time[i],start);
       }))};
     }
     if(!data.temperature_2m||!data.precipitation)throw Error('Parametri essenziali mancanti');
@@ -58,7 +57,9 @@ for(const [id,model,days] of models){
       if(!d.time.some((t,i)=>t>=Date.now()+86400000&&d.values.every(a=>Number.isFinite(a[i]))))throw Error(v+' previsione incompleta');
     }
     if(JSON.stringify(await latest(id,model))!==JSON.stringify(meta))throw Error('Corsa cambiata durante il download');
-    const payload={version:5,stepHours:3,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
+    let principalCount=0;
+    try{principalCount=await principal(id,run,data);}catch(e){console.warn(id,e.message);}
+    const payload={version:5,features:1,principalCount,stepHours:3,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
     await fs.writeFile(file+'.tmp',JSON.stringify(payload));
     await fs.rename(file+'.tmp',file);
     success++;console.log(id,new Date(start).toISOString(),Object.keys(data).join(','),Buffer.byteLength(JSON.stringify(payload))+' byte');
