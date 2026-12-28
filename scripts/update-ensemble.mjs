@@ -27,7 +27,7 @@ for(const [id,model,days] of models){
     let previous=null;
     try{previous=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
     if(previous?.runInitialisationTime>run)throw Error('Metadati arretrati');
-    if(previous?.version===4&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
+    if(previous?.version===5&&previous.runInitialisationTime===run&&JSON.stringify(previous.meta)===JSON.stringify(meta)){console.log(id,'invariato');continue;}
     const query=new URLSearchParams({past_days:'2',latitude:'39.63836',longitude:'8.84322',models:model,forecast_days:String(days),hourly:vars.join(','),timezone:'GMT'});
     const response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+query,{signal:AbortSignal.timeout(90000)});
     if(!response.ok)throw Error('HTTP '+response.status+' '+(await response.text()).slice(0,300));
@@ -42,11 +42,11 @@ for(const [id,model,days] of models){
       const keys=Object.keys(h).filter(k=>k===v||new RegExp('^'+v+'_member\\d+$').test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
       const members=keys.filter(k=>Array.isArray(h[k])&&h[k].length===time.length&&h[k].some(Number.isFinite));
       if(members.length<2)continue;
-      const indices=time.map((t,i)=>i).filter(i=>time[i]>=start&&time[i]<meta.at(-1)[3]*1000&&time[i]<=start+days*86400000&&(time[i]-start)%21600000===0);
+      const indices=time.map((t,i)=>i).filter(i=>time[i]>=start&&time[i]<meta.at(-1)[3]*1000&&time[i]<=start+days*86400000&&(time[i]-start)%10800000===0);
       data[v]={members:members.map(k=>k===v?'Controllo':k.split('_member')[1]),time:indices.map(i=>time[i]),values:members.map(k=>indices.map(i=>{
         if(v==='precipitation'||v==='snowfall'){
-          if(time[i]===start||i<5)return null;
-          const a=h[k].slice(i-5,i+1);
+          if(time[i]===start||i<2)return null;
+          const a=h[k].slice(i-2,i+1);
           return a.every(Number.isFinite)?Math.round(a.reduce((s,x)=>s+x,0)*100)/100:null;
         }
         return Number.isFinite(h[k][i])?h[k][i]:null;
@@ -58,7 +58,7 @@ for(const [id,model,days] of models){
       if(!d.time.some((t,i)=>t>=Date.now()+86400000&&d.values.every(a=>Number.isFinite(a[i]))))throw Error(v+' previsione incompleta');
     }
     if(JSON.stringify(await latest(id,model))!==JSON.stringify(meta))throw Error('Corsa cambiata durante il download');
-    const payload={version:4,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
+    const payload={version:5,stepHours:3,runInitialisationTime:run,meta,id,model,updatedAt:new Date().toISOString(),latitude:raw.latitude,longitude:raw.longitude,elevation:raw.elevation,data};
     await fs.writeFile(file+'.tmp',JSON.stringify(payload));
     await fs.rename(file+'.tmp',file);
     success++;console.log(id,new Date(start).toISOString(),Object.keys(data).join(','),Buffer.byteLength(JSON.stringify(payload))+' byte');
