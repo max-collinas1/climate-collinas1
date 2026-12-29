@@ -6375,7 +6375,8 @@ async function loadIntradayPeriod({
             );
           }
           const direction = n(r?.wind_dir_deg);
-          if (Number.isFinite(direction)) {
+          const windSpeed = n(r?.wind_kmh);
+          if (windSpeed > 0 && Number.isFinite(direction) && direction >= 0 && direction <= 360) {
             const radians = (direction * Math.PI) / 180;
             bucket.dir_cos += Math.cos(radians);
             bucket.dir_sin += Math.sin(radians);
@@ -6436,7 +6437,7 @@ async function loadIntradayPeriod({
       ? bucket.gust_max
       : null;
     let directionValue = null;
-    if (bucket.dir_cnt > 0) {
+    if (windValue > 0 && bucket.dir_cnt > 0 && Math.hypot(bucket.dir_sin, bucket.dir_cos) / bucket.dir_cnt > 1e-10) {
       const radians = Math.atan2(
         bucket.dir_sin / bucket.dir_cnt,
         bucket.dir_cos / bucket.dir_cnt,
@@ -6453,7 +6454,7 @@ async function loadIntradayPeriod({
     gust.push([timestamp, gustValue === null ? null : round1(gustValue)]);
     dirMean.push([
       timestamp,
-      directionValue === null ? null : round1(directionValue),
+      directionValue === null || round1(windValue) === 0 ? null : (round1(directionValue) === 0 ? 360 : round1(directionValue)),
     ]);
     rainH.push([timestamp, observed ? round1(rainValue) : null]);
     rainRate.push([
@@ -7808,6 +7809,10 @@ function observedTooltipFormatter(mode, entries, climateEntry = null) {
       return `${marker}${label || name}: <b>${unit === "direction" ? degToCardinal8(value) : value.toFixed(1) + (unit ? " " + unit : "")}</b>`;
     };
     const lines = indexed.map(entry => formatLine(entry)).filter(Boolean);
+    const windEntry = indexed.find(entry => entry[0] === "Vento medio (km/h)");
+    if (indexed.some(entry => entry[2] === "direction") && windEntry?.[3].get(timestamp) === 0) {
+      lines.push("Direzione: <b>Calma di vento</b>");
+    }
     if (!lines.length) return "";
     if (climate) {
       const meanLine = formatLine(climate, true);
@@ -9079,9 +9084,10 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
             "Raffiche (km/h)",
           )
         : null;
-      const pulseDir = showRealtimePulse
+      const latestDirection = data.dirMean.find(point => point[0] === data.latestTimestamp);
+      const pulseDir = showRealtimePulse && Number.isFinite(n(latestDirection?.[1]))
         ? makeRealtimePulseSeries(
-            data.dirMean,
+            [latestDirection],
             data.latestTimestamp,
             1,
             "Direzione",
@@ -9195,7 +9201,7 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
           {
             name: "Direzione",
             type: "scatter",
-            data: chartPairs(data.dirMean),
+            data: chartPairs(data.dirMean).filter(point => Number.isFinite(n(point?.[1]))),
             yAxisIndex: 1,
             symbolSize: 5,
             itemStyle: { color: "#334155" },

@@ -319,7 +319,7 @@ function circularMeanDeg(values) {
     y += Math.sin(radians);
   }
 
-  if (x === 0 && y === 0) return NaN;
+  if (Math.hypot(x, y) / valid.length < 1e-9) return NaN;
 
   const degrees = (Math.atan2(y, x) * 180) / Math.PI;
   return (degrees + 360) % 360;

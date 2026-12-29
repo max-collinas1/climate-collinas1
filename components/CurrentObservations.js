@@ -89,10 +89,10 @@ export default function CurrentObservations({ headingLevel = 1 }) {
   const stale = Boolean(data && now && now - data.observedAt > STALE_AFTER);
   const status = loading && !data ? "Caricamento…" : !data ? "Dati temporaneamente non disponibili" : error || stale ? "Ultima osservazione disponibile" : "Aggiornato";
   const tone = loading && !data ? "neutral" : !data || error || stale ? "warning" : "online";
-  const windDirection = data && numeric(data.windDirection) && numeric(data.wind) && data.wind > 0 ? `${cardinal(data.windDirection)} · ${Math.round(data.windDirection)}°` : "";
+  const windDirection = numeric(data?.wind) ? data.wind === 0 ? "Calma di vento" : numeric(data.windDirection) && data.windDirection >= 0 && data.windDirection <= 360 ? `${cardinal(data.windDirection)} · ${Math.round(data.windDirection) % 360}°` : "Direzione non disponibile" : "";
   const metrics = [
     { icon: "humidity", label: "Umidità", value: format(data?.humidity, 1, "%") },
-    { icon: "wind", label: "Vento", value: format(data?.wind, 1, "km/h"), detail: windDirection },
+    { icon: "wind", label: "Vento medio (1 min)", value: format(data?.wind, 1, "km/h"), detail: windDirection },
     { icon: "gust", label: "Raffica max", value: format(data?.gust, 1, "km/h"), detail: data?.gustAt ? `ore ${clock(data.gustAt)}` : "" },
     { icon: "rain", label: "Pioggia oggi", value: format(data?.rain, 1, "mm"), rain: true },
     { icon: "pressure", label: "Pressione", value: format(data?.pressure, 1, "hPa"), detail: trend(data?.pressureTrend) },

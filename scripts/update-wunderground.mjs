@@ -64,7 +64,7 @@ function finite(...values) {
     if (
       value === null ||
       value === undefined ||
-      value === ""
+      (typeof value === "string" && value.trim() === "")
     ) {
       continue;
     }
@@ -103,6 +103,7 @@ function meanFinite(...values) {
 }
 
 function round(value, decimals = 1) {
+  if (value === null || value === undefined || String(value).trim() === "") return null;
   const number = Number(value);
 
   if (!Number.isFinite(number)) {
@@ -123,6 +124,7 @@ function pad2(value) {
 }
 
 function cardinal16(degrees) {
+  if (degrees === null || degrees === undefined || String(degrees).trim() === "") return "";
   const number = Number(degrees);
 
   if (!Number.isFinite(number)) {
@@ -219,11 +221,13 @@ function normalizeObservation(observation) {
     metric.pressure
   );
 
-  const windDirection = finite(
+  const windSpeed = finite(metric.windspeedAvg,metric.windSpeedAvg,metric.windSpeed,metric.windspeed);
+  const rawWindDirection = finite(
     observation?.winddirAvg,
     observation?.winddir,
     observation?.windDirection
   );
+  const windDirection = Number.isFinite(windSpeed) && windSpeed > 0 && Number.isFinite(rawWindDirection) && rawWindDirection >= 0 && rawWindDirection <= 360 ? rawWindDirection % 360 : null;
 
   return {
     date: local.date,
@@ -256,17 +260,11 @@ function normalizeObservation(observation) {
 
     wind_dir_deg: windDirection,
 
-    wind_kmh: finite(
-      metric.windspeedAvg,
-      metric.windSpeedAvg,
-      metric.windSpeed,
-      metric.windspeed
-    ),
+    wind_kmh: Number.isFinite(windSpeed) && windSpeed >= 0 ? windSpeed : null,
 
     gust_kmh: finite(
       metric.windgustHigh,
       metric.windGustHigh,
-      metric.windgustAvg,
       metric.windGust,
       metric.windgust
     ),

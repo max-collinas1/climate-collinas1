@@ -168,7 +168,7 @@ function axisNice(min, max, targetTicks = 6) {
 }
 
 function degToCardinal8(v) {
-  const n0 = Number(v);
+  const n0 = n(v);
   if (!Number.isFinite(n0)) return "—";
   const d = ((n0 % 360) + 360) % 360;
   const ix = Math.round(d / 45) % 8;
@@ -176,7 +176,7 @@ function degToCardinal8(v) {
 }
 
 function degToCardinal16(v) {
-  const n0 = Number(v);
+  const n0 = n(v);
   if (!Number.isFinite(n0)) return "—";
   const d = ((n0 % 360) + 360) % 360;
   const ix = Math.round(d / 22.5) % 16;
@@ -327,7 +327,7 @@ export default function DayPage({ day, intraday, prev, next, compareOptions = []
   const press = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.press_hpa));
   const wind = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.wind_kmh));
   const gust = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.gust_kmh));
-  const windDir = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.wind_dir_deg));
+  const windDir = labels.map((hhmm, i) => Number.isFinite(wind[i]) && wind[i] > 0 ? toNull(byHHMM.get(hhmm)?.wind_dir_deg) : null);
   const uv = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.uv));
   const solar = labels.map((hhmm) => toNull(byHHMM.get(hhmm)?.solar_wm2));
 

@@ -214,7 +214,7 @@ function circMeanDeg(arr) {
     c++;
   }
 
-  if (!c) return NaN;
+  if (!c || Math.hypot(sx, sy) / c < 1e-9) return NaN;
 
   const ang = Math.atan2(sy / c, sx / c);
   const deg = (ang * 180) / Math.PI;
@@ -254,7 +254,7 @@ function dayOfMonthLabel(dateStr) {
 }
 
 function degToCardinal16(v) {
-  const n0 = Number(v);
+  const n0 = n(v);
   if (!Number.isFinite(n0)) return "—";
 
   const d = ((n0 % 360) + 360) % 360;

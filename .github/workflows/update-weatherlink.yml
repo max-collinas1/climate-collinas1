@@ -46,7 +46,10 @@ jobs:
           for(const d of before){
             const newer=after.get(d.date);
             if(!newer||newer.obs_count<d.obs_count)throw Error("Perdita osservazioni "+d.date);
-            if(d.date<"2026-12-26")require("node:assert/strict").deepEqual(newer,d);
+            if(d.date<"2026-12-26"){
+              const clean=r=>Object.fromEntries(Object.entries(r).filter(([k])=>!["wind_dir_mean_deg","wind_valid_count","wind_calm_count","wind_calm_pct"].includes(k)));
+              require("node:assert/strict").deepEqual(clean(newer),clean(d));
+            }
           }
           if(!after.get("2026-12-26")?.weatherlink_count)throw Error("WeatherLink assente");
           JS
