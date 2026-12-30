@@ -1598,8 +1598,6 @@ export function HomeLowerSection({
       : 346
     : 398;
   const years = Array.isArray(yearStats) ? yearStats.slice(0, 6) : [];
-  // Solo dati realmente registrati dalla stazione.
-  // Gli anni incompleti restano nelle card ma non entrano nei confronti annuali.
   const comparisonYears = Array.isArray(yearStats)
     ? yearStats
         .filter((row) => row?.complete)
@@ -3214,11 +3212,11 @@ export function HomeLowerSection({
     </section>
   );
 }
-const FORECAST_LATITUDE = 39.6413;
-const FORECAST_LONGITUDE = 8.8399;
+const FORECAST_LATITUDE = 39.638370;
+const FORECAST_LONGITUDE = 8.843230;
 const FORECAST_TIMEZONE = "Europe/Rome";
 const FORECAST_REFRESH_MS = 60 * 60 * 1000;
-const FORECAST_CACHE_KEY = "meteo-collinas:forecast-cache-v34-ensemble-hourly-max-02mm";
+const FORECAST_CACHE_KEY = "meteo-collinas:forecast-cache-v35-pearome-02mm";
 const FORECAST_BANDS = [
   { key: "night", label: "Notte", timeLabel: "00–06", start: 0, end: 6, night: true },
   { key: "morning", label: "Mattino", timeLabel: "06–12", start: 6, end: 12, night: false },
@@ -4096,31 +4094,61 @@ function forecastProbability(hourly, indexes) {
   const values = indexes.map((index) => n(probability[index])).filter(Number.isFinite);
   return values.length ? Math.round(Math.max(...values)) : null;
 }
-function ensembleProbabilityForPeriod(ensembleForecast, timestamps) {
-  const hourly = ensembleForecast?.hourly || {};
-  const times = Array.isArray(hourly.time) ? hourly.time : [];
-  const keys = ensembleMemberKeys(hourly, "precipitation");
-  if (!times.length || !keys.length || !timestamps.length) return null;
-  const indexByTime = new Map(times.map((time, index) => [String(time).slice(0, 16), index]));
-  const indexes = [...new Set(timestamps.map((timestamp) => {
-    const date = new Date(`${String(timestamp).slice(0, 16)}:00Z`);
-    if (!Number.isFinite(date.getTime())) return undefined;
-    date.setUTCHours(date.getUTCHours() + 1);
-    return indexByTime.get(date.toISOString().slice(0, 16));
-  }))];
-  if (indexes.some((index) => !Number.isInteger(index)) || indexes.length !== timestamps.length) return null;
-  let validMembers = 0;
-  let wetMembers = 0;
-  for (const member of keys) {
-    const values = indexes.map((index) => n(hourly[member]?.[index]));
-    if (!values.every((value) => Number.isFinite(value) && value >= 0)) continue;
-    validMembers += 1;
-    if (values.reduce((sum, value) => sum + value, 0) >= 0.2 - 1e-9) wetMembers += 1;
-  }
-  return validMembers ? Math.round(wetMembers / validMembers * 100) : null;
+function rainStartingAtHour(payload) {
+  const h=payload?.hourly;
+  if(!Array.isArray(h?.time))return payload;
+  const hourly={...h};
+  for(const key of ensembleMemberKeys(h,"precipitation"))hourly[key]=h.time.map((_,i)=>h[key][i+1]??null);
+  return {...payload,hourly};
 }
-function ensembleForDay(dayIndex, iso, ecmwfEnsemble) {
-  return ecmwfEnsemble || null;
+async function loadPearome(){
+  try{
+    const response=await fetch("https://raw.githubusercontent.com/max-collinas1/climate-collinas1/main/data_raw/pearome/latest.json",{cache:"no-store",signal:AbortSignal.timeout(4500)});
+    if(!response.ok)return null;
+    return validatePearome(await response.json(),Date.now());
+  }catch{return null;}
+}
+function validatePearome(data,now){
+  if(data?.version!==1||data.members!==25||data.threshold!==0.2||data.lat!==39.65||data.lon!==8.85||!Number.isInteger(data.run))return null;
+  const age=now-data.run*1000;
+  if(age<0||age>=43200000)return null;
+  for(const width of [1,3,6,23,24,25]){
+    const a=data.probabilities?.[width];
+    if(!Array.isArray(a)||a.length!==52-width||!a.every(x=>Number.isInteger(x)&&x>=0&&x<=100&&x%4===0))return null;
+  }
+  const clock=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const times=Array.from({length:51},(_,i)=>clock.format((data.run+i*3600)*1000).replace(" ","T"));
+  return {...data,times};
+}
+function periodRain(ensemble,timestamps){
+  const missing={value:null,source:""};
+  if(!timestamps.length||timestamps.some(t=>!t))return missing;
+  const labels=timestamps.map(t=>String(t).slice(0,16));
+  const pe=ensemble?.pearome;
+  if(pe){
+    const i=pe.times.indexOf(labels[0]);
+    const v=pe.probabilities[labels.length]?.[i];
+    if(i>=0&&Number.isFinite(v)&&labels.every((t,j)=>pe.times[i+j]===t&&pe.times.indexOf(t)===pe.times.lastIndexOf(t)))return {value:v,source:"PEAROME"};
+  }
+  const hourly=ensemble?.hourly||{};
+  const times=hourly.time||[];
+  const keys=ensembleMemberKeys(hourly,"precipitation");
+  const indexes=labels.map(t=>times.indexOf(t));
+  if(!keys.length||indexes.some((i,j)=>i<0||i!==indexes[0]+j||times.lastIndexOf(labels[j])!==i))return missing;
+  let wet=0,valid=0;
+  for(const k of keys){
+    const values=indexes.map(i=>n(hourly[k][i]));
+    if(!values.every(x=>Number.isFinite(x)&&x>=0))continue;
+    valid++;
+    if(values.reduce((a,b)=>a+b,0)>=0.2-1e-9)wet++;
+  }
+  return valid>=40?{value:Math.round(100*wet/valid),source:"ECMWF ENS"}:missing;
+}
+function ensembleProbabilityForPeriod(ensemble,timestamps){
+  return periodRain(ensemble,timestamps).value;
+}
+function ensembleForDay(dayIndex,iso,ensemble){
+  return dayIndex<2?ensemble:{hourly:ensemble?.hourly};
 }
 function forecastDeterministicRange(low, high) {
   const minimum = n(low);
@@ -4151,7 +4179,8 @@ function buildHourlyForecastForDay({ iso, modelForecast, ensembleForecast }) {
     const read = (field) => Number.isInteger(index) ? n(hourly?.[field]?.[index]) : NaN;
     const temperature = read("temperature_2m");
     const precipitation = read("precipitation");
-    const rainProbability = ensembleProbabilityForPeriod(ensembleForecast, [time]);
+    const rain=periodRain(ensembleForecast,[time]);
+    const rainProbability=rain.value;
     const windDirectionDegrees = read("wind_direction_10m");
     const isDayValue = read("is_day");
     const night = Number.isFinite(isDayValue) ? isDayValue < 0.5 : hour < 7 || hour >= 19;
@@ -4167,6 +4196,8 @@ function buildHourlyForecastForDay({ iso, modelForecast, ensembleForecast }) {
       temperature: Number.isFinite(temperature) ? round1(temperature) : null,
       precipitation: Number.isFinite(precipitation) ? Math.max(0, round1(precipitation)) : null,
       rainProbability,
+      rainSource:rain.source,
+      rain3h:periodRain(ensembleForecast,[time,times[index+1],times[index+2]]),
       windDirection: windCardinal16(windDirectionDegrees),
       windDirectionDegrees: Number.isFinite(windDirectionDegrees) ? windDirectionDegrees : null,
       windSpeed: Number.isFinite(read("wind_speed_10m")) ? round1(read("wind_speed_10m")) : null,
@@ -4223,7 +4254,7 @@ function buildShortForecast(aromeHd, aromeStandard, iconModel, ecmwfModel, ecmwf
         indexes.map((index) => times[index]),
       );
       const direction = consensusDirectionFromSummaries([bandSummary]);
-      const precipitation = bandSummary.precipitationValues.length
+      const precipitation = indexes.length&&bandSummary.precipitationValues.length===indexes.length
         ? bandSummary.precipitationTotal
         : null;
       return {
@@ -4251,15 +4282,16 @@ function buildShortForecast(aromeHd, aromeStandard, iconModel, ecmwfModel, ecmwf
     const dailyMin = dailyIndex >= 0 ? n(daily.temperature_2m_min?.[dailyIndex]) : NaN;
     const temperatureMaximum = Number.isFinite(summary.temperatureMax) ? summary.temperatureMax : dailyMax;
     const temperatureMinimum = Number.isFinite(summary.temperatureMin) ? summary.temperatureMin : dailyMin;
-    const hourlyProbabilities = hourly.map((point) => point.rainProbability).filter(Number.isFinite);
-    const rainProbability = hourlyProbabilities.length ? Math.max(...hourlyProbabilities) : null;
-    const precipitation = summary.precipitationValues.length ? summary.precipitationTotal : null;
+    const dailyRain=dayIndexes.length>=23?periodRain(ensembleForecast,dayIndexes.map(i=>times[i])):{value:null,source:""};
+    const rainProbability=dailyRain.value;
+    const precipitation = dayIndexes.length>=23&&summary.precipitationValues.length===dayIndexes.length ? summary.precipitationTotal : null;
     return {
       iso,
       dayIndex,
       title: forecastDateLabel(iso, dayIndex),
       dateLabel: forecastCompactDate(iso),
       modelLabel,
+      rainSource:dailyRain.source,
       available,
       maxRange: forecastDeterministicRange(temperatureMaximum, temperatureMaximum),
       minRange: forecastDeterministicRange(temperatureMinimum, temperatureMinimum),
@@ -4466,7 +4498,7 @@ function ForecastSection() {
             latitude: String(FORECAST_LATITUDE),
             longitude: String(FORECAST_LONGITUDE),
             timezone: FORECAST_TIMEZONE,
-            forecast_days: String(days),
+            forecast_days: String(days + 1),
             cell_selection: "land",
             hourly: hourlyFields.join(","),
           };
@@ -4518,7 +4550,7 @@ function ForecastSection() {
             try {
               const response = await fetch(makeModelUrl(model, days, hourlyFields, dailyFields, endpoint, includeModel), { cache: "no-store" });
               if (!response.ok) continue;
-              const result = extractModelForecast(await response.json(), model);
+              const result = rainStartingAtHour(extractModelForecast(await response.json(), model));
               const hours = forecastAvailableHours(result, targetDate);
               if (!hours) continue;
               if (!arome) return result;
@@ -4559,7 +4591,8 @@ function ForecastSection() {
             return null;
           }
         };
-        const ecmwfEnsemble = await fetchEnsemble(FORECAST_ECMWF_ENSEMBLE, FORECAST_DAYS + 1);
+        const [fallback,pearome]=await Promise.all([fetchEnsemble(FORECAST_ECMWF_ENSEMBLE,FORECAST_DAYS+1),loadPearome()]);
+        const ecmwfEnsemble={hourly:rainStartingAtHour(fallback)?.hourly,pearome};
         const built = buildShortForecast(
           aromeHd,
           aromeStandard,
@@ -4691,7 +4724,6 @@ function ForecastSection() {
         slice.find((point) => n(point.precipitation) > 0 || n(point.rainProbability) > 0) ||
         slice[Math.floor(slice.length / 2)] ||
         first;
-      const hourlyProbabilities = slice.map((point) => point.rainProbability).filter(Number.isFinite);
       rows.push({
         ...representative,
         slotLabel:
@@ -4699,8 +4731,9 @@ function ForecastSection() {
             ? `${pad2(startHour)}–${pad2(endHour)}`
             : first.timeLabel,
         temperature: avgFinite(slice.map((point) => point.temperature)),
-        precipitation: sumFinite(slice.map((point) => point.precipitation)),
-        rainProbability: hourlyProbabilities.length ? Math.max(...hourlyProbabilities) : null,
+        precipitation: slice.every(p=>Number.isFinite(p.precipitation))?sumFinite(slice.map(p=>p.precipitation)):null,
+        rainProbability:slice.length===3?first.rain3h?.value:null,
+        rainSource:first.rain3h?.source,
         windSpeed: avgFinite(slice.map((point) => point.windSpeed)),
         windGust: maxFinite(slice.map((point) => point.windGust)),
         windDirectionDegrees: directionDegrees,
@@ -4762,7 +4795,7 @@ function ForecastSection() {
                       {[{range:day.maxRange,edge:"high",kind:"maximum"},{range:day.minRange,edge:"low",kind:"minimum"}].map(item => Number.isFinite(item.range?.[item.edge]) && <span key={item.kind} className={`trendPoint ${item.kind}`} style={{top:`${y(item.range[item.edge])}px`}}><i/><b>{formatForecastRange(item.range)}</b></span>)}
                     </span>
                     <span className="trendRain">{day.rainRange}</span>
-                    <span className="trendProbability" title="Probabilità oraria massima di precipitazione (≥ 0,2 mm)"><span className="trendTrack"><i style={{width:Number.isFinite(probability) ? `${Math.max(0,Math.min(100,probability))}%` : "0%"}}/></span>{Number.isFinite(probability) ? `${Math.round(probability)}%` : "—"}</span>
+                    <span className="trendProbability" title={"Probabilità giornaliera ≥ 0,2 mm · "+day.rainSource}><span className="trendTrack"><i style={{width:Number.isFinite(probability) ? `${Math.max(0,Math.min(100,probability))}%` : "0%"}}/></span>{Number.isFinite(probability) ? `${Math.round(probability)}%` : "—"}</span>
                   </button>;
                 })}
               </div>;
@@ -4802,6 +4835,7 @@ function ForecastSection() {
                 </div>
               </div>
             </div>
+            <div style={{fontSize:12,textAlign:"center",padding:"4px 8px"}}>Accumuli {selectedDay.modelLabel} · Probabilità ≥ 0,2 mm {Array.from(new Set(detailedRows.map(p=>p.rainSource).filter(Boolean))).join(" / ")||"—"}</div>
             {!selectedHourly.length ? (
               <div className="forecastMessage">Previsioni non disponibili per questa giornata.</div>
             ) : (
@@ -4844,7 +4878,7 @@ function ForecastSection() {
                       </td>
                       <td>
                         <div>{formatForecastHourlyRain(point.precipitation)}</div>
-                        <div className="detailRainProbability">
+                        <div className="detailRainProbability" title={"Precipitazioni ≥ 0,2 mm · "+point.rainSource}>
                           {Number.isFinite(n(point.rainProbability)) ? (
                             <>
                               <span className="detailProbabilityTrack"><i style={{ width: `${Math.max(0, Math.min(100, n(point.rainProbability)))}%` }} /></span>
@@ -6518,21 +6552,6 @@ async function loadIntradayPeriod({
     windowStartTimestamp: exactStartTimestamp,
   };
 }
-// -----------------------------------------------------------------------------
-// Climatologia pluviometrica 1991–2020 di Collinas.
-//
-// Per il grafico "Oggi" NON viene mostrato alcun riferimento climatologico,
-// perché la ricostruzione storica è giornaliera e non intragiornaliera.
-//
-// Per "Ultimi 7 giorni" e "Ultimi 30 giorni" vengono invece costruite,
-// usando i 30 anni giornalieri ricostruiti:
-//   - media climatologica cumulata;
-//   - fascia centrale 50% (P25–P75);
-//   - fascia centrale 80% (P10–P90).
-//
-// Il file atteso è:
-// /public/climatologia/precipitazioni/daily-history.json
-// -----------------------------------------------------------------------------
 let precipitationHistoryCache = null;
 let precipitationHistoryPromise = null;
 async function loadFixedPrecipitationHistory() {
@@ -6576,8 +6595,6 @@ function historicalPrecipitationValue(
   if (!yearData) return null;
   const direct = n(yearData?.[monthDay]);
   if (Number.isFinite(direct)) return direct;
-  // Gestione del 29 febbraio quando il corrispondente anno storico
-  // non è bisestile: media semplice tra 28/02 e 01/03.
   if (monthDay === "02-29") {
     const feb28 = n(yearData?.["02-28"]);
     const mar01 = n(yearData?.["03-01"]);
@@ -6643,10 +6660,6 @@ function historicalPrecipitationBetween({
     if (!Number.isFinite(dailyRain) || dayDuration <= 0) {
       return null;
     }
-    // La ricostruzione storica è giornaliera.
-    // Per il SOLO disegno della cumulata il totale del giorno viene
-    // distribuito linearmente nelle 24 ore: così la curva è progressiva
-    // e non presenta scalini artificiali.
     const fraction = Math.max(
       0,
       Math.min(
@@ -8246,8 +8259,6 @@ function PeriodChart({ intradayDates = [], dailyRainByDate = {} }) {
       borderWidth: 0,
       backgroundColor: "#f9fbfd",
     };
-    // Tutti i parametri usano la stessa area grafica:
-    // stessa altezza, stessi margini e stessa posizione su mobile.
     const dualAxis = groupKey === "rain" || groupKey === "wind";
     const mobileStandardGrid = {
       left: groupKey === "press" ? 34 : 29,
