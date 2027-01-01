@@ -1,45 +1,43 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2026-12-31T23:01:30.564Z",
-  "checkedAt": "2027-01-01T12:31:12.079Z",
+  "updatedAt": "2027-01-01T13:01:25.253Z",
+  "checkedAt": "2027-01-01T13:01:25.253Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
   "method": "official-maps-and-criticality-bulletin",
-  "sourceState": "waiting-new-bulletin",
+  "sourceState": "current",
   "sourceDates": {
-    "officialToday": "31-12-2026",
-    "officialTomorrow": "01-01-2027"
+    "officialToday": "01-01-2027",
+    "officialTomorrow": "02-01-2027"
   },
   "today": {
-    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20261231122700.jpg",
+    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20270101134942.jpg",
     "date": "01-01-2027",
     "pending": false,
-    "rolledFromPreviousBulletin": true,
-    "note": "Mappa odierna ricavata dalla previsione per il giorno successivo del bollettino precedente.",
+    "rolledFromPreviousBulletin": false,
     "mapUrl": "/data/protezione-civile-oggi.jpg",
-    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20261231122700.jpg"
+    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20270101134942.jpg"
   },
   "tomorrow": {
-    "remoteUrl": null,
+    "remoteUrl": "https://www.sardegnaambiente.it/immagini/20_286_20270101134959.jpg",
     "date": "02-01-2027",
-    "pending": true,
+    "pending": false,
     "rolledFromPreviousBulletin": false,
-    "note": "In attesa del bollettino odierno, normalmente pubblicato nel pomeriggio.",
-    "mapUrl": null,
-    "sourceImage": null
+    "mapUrl": "/data/protezione-civile-domani.jpg",
+    "sourceImage": "https://www.sardegnaambiente.it/immagini/20_286_20270101134959.jpg"
   },
   "advisory": {
-    "title": "Bollettino di Criticita' regionale del 31/12/2026",
-    "url": "https://www.sardegnaambiente.it/documenti/BCR_365_2026_del_01-01-2027.pdf",
-    "date": "2026-12-31",
+    "title": "Bollettino di Criticita' regionale del 01/01/2027",
+    "url": "https://www.sardegnaambiente.it/documenti/BCR_1_2027_del_02-01-2027.pdf",
+    "date": "2027-01-01",
     "level": "green",
     "label": "Nessuna criticità",
-    "validFrom": "2026-12-31T13:00:00.000Z",
-    "validTo": "2027-01-01T22:59:00.000Z",
-    "bulletinValidFrom": "2026-12-31T13:00:00.000Z",
-    "bulletinValidTo": "2027-01-01T22:59:00.000Z",
+    "validFrom": "2027-01-01T13:00:00.000Z",
+    "validTo": "2027-01-02T22:59:00.000Z",
+    "bulletinValidFrom": "2027-01-01T13:00:00.000Z",
+    "bulletinValidTo": "2027-01-02T22:59:00.000Z",
     "alertValidFrom": null,
     "alertValidTo": null,
     "riskLevels": {
@@ -52,8 +50,8 @@
     "riskHydraulic": false,
     "riskThunderstorms": false,
     "appliesToZone": true,
-    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_365_2026_del_01-01-2027.pdf"
+    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_1_2027_del_02-01-2027.pdf"
   },
   "advisorySourceState": "verified",
-  "advisoryVerifiedAt": "2027-01-01T12:31:12.079Z"
+  "advisoryVerifiedAt": "2027-01-01T13:01:25.253Z"
 }
