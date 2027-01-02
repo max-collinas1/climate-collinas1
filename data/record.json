@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T09:34:03.319Z",
+  "generated_at": "2027-01-02T09:48:53.319Z",
   "top_n": 20,
   "daily": {
     "tmax_abs_high": [
@@ -614,10 +614,6 @@
         "date": "2025-02-01"
       },
       {
-        "value": 2.1999999999999993,
-        "date": "2027-01-02"
-      },
-      {
         "value": 2.200000000000001,
         "date": "2022-01-02"
       },
@@ -632,6 +628,10 @@
       {
         "value": 2.3,
         "date": "2024-01-08"
+      },
+      {
+        "value": 2.4000000000000004,
+        "date": "2027-01-02"
       },
       {
         "value": 2.5,
@@ -9782,10 +9782,6 @@
             "date": "2026-01-31"
           },
           {
-            "value": 2.1999999999999993,
-            "date": "2027-01-02"
-          },
-          {
             "value": 2.200000000000001,
             "date": "2022-01-02"
           },
@@ -9796,6 +9792,10 @@
           {
             "value": 2.3,
             "date": "2024-01-08"
+          },
+          {
+            "value": 2.4000000000000004,
+            "date": "2027-01-02"
           },
           {
             "value": 2.7,
@@ -43668,7 +43668,7 @@
       "2027": {
         "tmax_abs_high": [
           {
-            "value": 12.7,
+            "value": 12.9,
             "date": "2027-01-02"
           },
           {
@@ -43682,7 +43682,7 @@
             "date": "2027-01-01"
           },
           {
-            "value": 12.7,
+            "value": 12.9,
             "date": "2027-01-02"
           }
         ],
@@ -43724,13 +43724,13 @@
             "date": "2027-01-01"
           },
           {
-            "value": 2.1999999999999993,
+            "value": 2.4000000000000004,
             "date": "2027-01-02"
           }
         ],
         "trange_low": [
           {
-            "value": 2.1999999999999993,
+            "value": 2.4000000000000004,
             "date": "2027-01-02"
           },
           {
@@ -204949,7 +204949,7 @@
         "01": {
           "tmax_abs_high": [
             {
-              "value": 12.7,
+              "value": 12.9,
               "date": "2027-01-02"
             },
             {
@@ -204963,7 +204963,7 @@
               "date": "2027-01-01"
             },
             {
-              "value": 12.7,
+              "value": 12.9,
               "date": "2027-01-02"
             }
           ],
@@ -205005,13 +205005,13 @@
               "date": "2027-01-01"
             },
             {
-              "value": 2.1999999999999993,
+              "value": 2.4000000000000004,
               "date": "2027-01-02"
             }
           ],
           "trange_low": [
             {
-              "value": 2.1999999999999993,
+              "value": 2.4000000000000004,
               "date": "2027-01-02"
             },
             {
@@ -213948,7 +213948,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 12.55,
+            "value": 12.65,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -214069,7 +214069,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 12.55,
+            "value": 12.65,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -214623,7 +214623,7 @@
             "rain_override_note": ""
           },
           {
-            "value": 3.5999999999999996,
+            "value": 3.7,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -214642,7 +214642,7 @@
         ],
         "trange_low": [
           {
-            "value": 3.5999999999999996,
+            "value": 3.7,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -274411,7 +274411,7 @@
       "2027": {
         "tmax_mean_high": [
           {
-            "value": 12.55,
+            "value": 12.65,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -274430,7 +274430,7 @@
         ],
         "tmax_mean_low": [
           {
-            "value": 12.55,
+            "value": 12.65,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -274525,7 +274525,7 @@
         ],
         "trange_high": [
           {
-            "value": 3.5999999999999996,
+            "value": 3.7,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -274544,7 +274544,7 @@
         ],
         "trange_low": [
           {
-            "value": 3.5999999999999996,
+            "value": 3.7,
             "year": 2027,
             "month": 1,
             "coverage_by_param": {
@@ -275034,7 +275034,7 @@
         "rain_override_months": []
       },
       {
-        "value": 12.55,
+        "value": 12.65,
         "year": 2027,
         "coverage_by_param": {
           "temperature": 0.005479452054794521,
@@ -275050,7 +275050,7 @@
     ],
     "tmax_mean_low": [
       {
-        "value": 12.55,
+        "value": 12.65,
         "year": 2027,
         "coverage_by_param": {
           "temperature": 0.005479452054794521,
@@ -275646,7 +275646,7 @@
         "rain_override_months": []
       },
       {
-        "value": 3.5999999999999996,
+        "value": 3.7,
         "year": 2027,
         "coverage_by_param": {
           "temperature": 0.005479452054794521,
@@ -275662,7 +275662,7 @@
     ],
     "trange_mean_low": [
       {
-        "value": 3.5999999999999996,
+        "value": 3.7,
         "year": 2027,
         "coverage_by_param": {
           "temperature": 0.005479452054794521,
@@ -279387,10 +279387,10 @@
           "humidity": 0.0027397260273972603,
           "radiation": 0.0027397260273972603
         },
-        "tmax_mean": 12.55,
+        "tmax_mean": 12.65,
         "tmean_mean": 10.315624999999999,
         "tmin_mean": 8.95,
-        "trange_mean": 3.5999999999999996,
+        "trange_mean": 3.7,
         "tmax_days_gt_35": 0,
         "tmax_days_gt_30": 0,
         "tmax_days_lt_5": 0,
@@ -282058,7 +282058,7 @@
         "gust_max": 35.4,
         "wind_dir_mean_deg": 280.7023543213113,
         "wind_dir_days": 1,
-        "wind_valid_count": 139,
+        "wind_valid_count": 140,
         "wind_calm_count": 0,
         "wind_calm_pct": 0
       }
@@ -282560,9 +282560,9 @@
         "gust_max": 70.8,
         "wind_dir_mean_deg": 293.4820358805495,
         "wind_dir_days": 32,
-        "wind_valid_count": 3104,
+        "wind_valid_count": 3105,
         "wind_calm_count": 470,
-        "wind_calm_pct": 15.141752577319588
+        "wind_calm_pct": 15.136876006441224
       }
     ],
     "yearly": [
@@ -282681,7 +282681,7 @@
         "gust_max": 35.4,
         "wind_dir_mean_deg": 280.7023543213113,
         "wind_dir_days": 1,
-        "wind_valid_count": 139,
+        "wind_valid_count": 140,
         "wind_calm_count": 0,
         "wind_calm_pct": 0
       }
