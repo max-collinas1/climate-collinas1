@@ -1,8 +1,8 @@
 {
   "zoneCode": "SARD-C",
   "zoneName": "Bacini Montevecchio-Pischilappiu",
-  "updatedAt": "2027-01-01T23:01:27.666Z",
-  "checkedAt": "2027-01-02T12:01:21.306Z",
+  "updatedAt": "2027-01-02T12:31:14.972Z",
+  "checkedAt": "2027-01-02T12:31:14.972Z",
   "sourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2685&s=20&v=9&c=12428&nodesc=3&n=9&bx=2&idr=1&dx=2&rl=1",
   "bulletinSourceUrl": "https://www.sardegnaambiente.it/index.php?xsl=2273&s=20&v=9&nodesc=1&c=7092",
   "automatic": true,
@@ -31,29 +31,25 @@
     "sourceImage": null
   },
   "advisory": {
-    "title": "Bollettino di Criticita' regionale del 01/01/2027",
-    "url": "https://www.sardegnaambiente.it/documenti/BCR_1_2027_del_02-01-2027.pdf",
-    "date": "2027-01-01",
-    "level": "green",
-    "label": "Nessuna criticità",
-    "validFrom": "2027-01-01T13:00:00.000Z",
-    "validTo": "2027-01-02T22:59:00.000Z",
-    "bulletinValidFrom": "2027-01-01T13:00:00.000Z",
-    "bulletinValidTo": "2027-01-02T22:59:00.000Z",
-    "alertValidFrom": null,
-    "alertValidTo": null,
+    "title": "Bollettino di Criticita' regionale del 02/01/2027",
+    "url": "https://www.sardegnaambiente.it/documenti/BCR_2_2027_del_03-01-2027.pdf",
+    "date": "2027-01-02",
+    "level": "unknown",
+    "label": "Stato non disponibile",
+    "validFrom": null,
+    "validTo": null,
     "riskLevels": {
-      "hydrogeological": "green",
-      "hydraulic": "green",
-      "thunderstorms": "green"
+      "hydrogeological": "unknown",
+      "hydraulic": "unknown",
+      "thunderstorms": "unknown"
     },
     "risks": [],
-    "riskHydrogeological": false,
-    "riskHydraulic": false,
-    "riskThunderstorms": false,
-    "appliesToZone": true,
-    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_1_2027_del_02-01-2027.pdf"
+    "riskHydrogeological": null,
+    "riskHydraulic": null,
+    "riskThunderstorms": null,
+    "appliesToZone": null,
+    "detailSourceUrl": "https://www.sardegnaambiente.it/documenti/BCR_2_2027_del_03-01-2027.pdf"
   },
-  "advisorySourceState": "verified",
+  "advisorySourceState": "unverified",
   "advisoryVerifiedAt": "2027-01-02T12:01:21.306Z"
 }
